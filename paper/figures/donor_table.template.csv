@@ -1,0 +1,5 @@
+slide_id,donor_id,sex,age,block_id,section_id
+SLIDE_001,1,F,58,1,1
+SLIDE_002,1,F,58,2,1
+SLIDE_003,2,M,64,1,1
+SLIDE_004,3,F,71,1,2

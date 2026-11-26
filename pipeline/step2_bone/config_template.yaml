@@ -1,0 +1,106 @@
+# =============================================================================
+# config_template.yaml — Step 2: Bone Segmentation Inference
+# OsteoVision Pipeline
+# =============================================================================
+#
+# HOW TO USE:
+#   1. Copy this file to config.yaml (or any name you like).
+#   2. Fill in the paths below (wsi_root, output_dir are required).
+#   3. Set config_path in the first cell of step2_bone.ipynb to point here.
+#   4. Run all cells in the notebook top to bottom.
+#
+# PATH FORMAT:
+#   Use forward slashes on all platforms, including Windows.
+#   Example:  /data/user/data/bonediscs/images
+#   Avoid backslashes (\) — they can cause errors in YAML.
+# =============================================================================
+
+
+# -----------------------------------------------------------------------------
+# Input: whole-slide images (REQUIRED)
+# -----------------------------------------------------------------------------
+
+# Root folder containing the whole-slide image files.
+# Expected structure: wsi_root / slide_id / slide_id.mrxs
+# (each slide has its own subdirectory containing the .mrxs and companion files)
+#
+# Example:  /data/user/data/bonediscs/images
+wsi_root: /path/to/wsi/images
+
+
+# -----------------------------------------------------------------------------
+# Output directory (REQUIRED)
+# -----------------------------------------------------------------------------
+
+# Where to write bone segmentation masks and the processing log.
+# Masks are written flat: output_dir / slide_id_bone.tif
+# The directory will be created automatically if it does not exist.
+#
+# Example:  /data/user/experiments/bone_inference
+output_dir: /path/to/output
+
+
+# -----------------------------------------------------------------------------
+# Docker container settings (used by the notebook)
+# -----------------------------------------------------------------------------
+# The notebook calls Docker to run inference. The Docker image bundles the
+# model, PyTorch, CUDA, and ASAP — no local ML libraries needed.
+
+# Docker image name. Pull it first:  docker pull docker.io/glkoons/osteovision-boneseg:v4.1.1
+docker_image: docker.io/glkoons/osteovision-boneseg:v4.1.1
+
+# (Optional) Directory containing ROI masks from Step 1.
+# If provided, inference is constrained to the ROI region, which is faster.
+# Leave blank or remove this line to run on the full slide.
+# roi_mask_dir: /path/to/step1/roi_masks
+
+
+# -----------------------------------------------------------------------------
+# File naming conventions
+# (only change these if your files are named differently from the defaults)
+# -----------------------------------------------------------------------------
+
+# File extension for WSI files.
+wsi_suffix: .mrxs
+
+# Suffix appended to slide_id to form the output mask filename.
+# Full output name = slide_id + bone_suffix
+bone_suffix: _bone.tif
+
+
+# =============================================================================
+# ADVANCED: Native Python inference (developer use only)
+# =============================================================================
+# The settings below are ONLY used by run_inference() — the native Python
+# inference path that writes via tifffile. The notebook does NOT use these;
+# it uses the Docker-based path above (run_inference_docker).
+#
+# These exist for developers who want to run inference without Docker, e.g.
+# for debugging or model development. Note that tifffile output is NOT
+# readable by ASAP — use Docker for production.
+# -----------------------------------------------------------------------------
+
+# Path to the pre-trained bone segmentation model in TorchScript format (.pt).
+# Download the model from: [DOI / repository URL — to be added on publication]
+# model_path: /path/to/model/bone_segmentation_model.pt
+
+# Compute device for PyTorch inference.
+# device: cuda
+
+# Resolution to read WSI tiles at (µm/px). 0.5 matches the training resolution.
+read_mpp: 0.5
+
+# Tile size and overlap (pixels).
+tile_size: 512
+tile_overlap: 64
+
+# Number of pyramid levels in the output TIFF.
+n_pyramid_levels: 9
+
+# Test-time augmentation: 8 orientations, 8× slower but more accurate.
+use_tta: false
+
+# GPU check. Step 2 stops on a GPU newer than Turing, because the
+# model runs there without an error but writes corrupted masks. Set to true
+# only to run anyway (for example to test); do not use the resulting masks.
+allow_unsupported_gpu: false

@@ -1,0 +1,48 @@
+# [DEV ONLY] SYNTHETIC classifier parameters for the CI fixture. Not a real model.
+schema_version: 1
+model_type: logistic_regression
+n_features: 9
+provenance:
+  slurm_job: null
+classes:
+  0: osteocyte
+  1: osteoblast
+positive_class: 1
+features:
+  - name: bone_surface_dist_um
+    mean: 0.0
+    scale: 1.0
+    coef: -0.924188
+  - name: area_px2
+    mean: 0.0
+    scale: 1.0
+    coef: 0.674791
+  - name: circularity
+    mean: 0.0
+    scale: 1.0
+    coef: -0.520089
+  - name: bbox_eccentricity
+    mean: 0.0
+    scale: 1.0
+    coef: 1.341160
+  - name: H_mean
+    mean: 0.0
+    scale: 1.0
+    coef: 0.712052
+  - name: H_std
+    mean: 0.0
+    scale: 1.0
+    coef: -0.332590
+  - name: E_mean
+    mean: 0.0
+    scale: 1.0
+    coef: 1.115180
+  - name: E_std
+    mean: 0.0
+    scale: 1.0
+    coef: 0.567742
+  - name: HE_ratio
+    mean: 0.0
+    scale: 1.0
+    coef: 0.700313
+intercept: 0.1

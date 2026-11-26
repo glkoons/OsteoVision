@@ -1,0 +1,89 @@
+# =============================================================================
+# config_template.yaml — Step 1: ROI Alignment
+# OsteoVision Pipeline
+# =============================================================================
+#
+# HOW TO USE:
+#   1. Copy this file to a new file called config.yaml (or any name you like).
+#   2. Fill in all paths below to match your local directory layout.
+#   3. Set config_path in the first cell of step1_roi.ipynb to point here.
+#   4. Run all cells in the notebook top to bottom.
+#
+# PATH FORMAT:
+#   Use forward slashes on all platforms, including Windows.
+#   Example:  /data/user/data/bonediscs/annotations/curated
+#   Avoid backslashes (\) — they can cause errors in YAML.
+# =============================================================================
+
+
+# -----------------------------------------------------------------------------
+# Input directories
+# -----------------------------------------------------------------------------
+
+# Root folder containing ASAP XML annotation files.
+# Expected structure inside this folder:
+#   xml_root / batch_name / slide_id.xml
+#
+# Example:  /data/user/data/bonediscs/annotations/curated
+xml_root: /path/to/annotations/curated
+
+
+# Root folder containing ROI mask TIFF pyramids (output of Step 1).
+# Expected structure inside this folder:
+#   mask_root / batch_name / gt_masks / ROI / slide_id_roi_mask.tif
+#
+# Example:  /data/user/experiments/scheduler
+mask_root: /path/to/scheduler
+
+
+# Root folder containing the original whole-slide image files.
+# These are only read to extract the scanner's microns-per-pixel value;
+# the image data itself is not loaded.
+# Expected structure inside this folder:
+#   wsi_root / batch_name / slide_id.mrxs
+#
+# Example:  /data/user/data/bonediscs/images/MRXS
+wsi_root: /path/to/wsi/images
+
+
+# -----------------------------------------------------------------------------
+# Output directory
+# -----------------------------------------------------------------------------
+
+# Where to write roi_alignment.csv and the processing log (step1_roi.log).
+# The directory will be created automatically if it does not exist.
+#
+# Example:  /data/user/analysis/step1_roi
+output_dir: /path/to/output/step1_roi
+
+
+
+
+# -----------------------------------------------------------------------------
+# Parameters
+# -----------------------------------------------------------------------------
+
+# Target mask resolution in micrometres per pixel (µm/px).
+# The pyramid level closest to this value will be selected for alignment.
+# 4.0 µm/px is recommended — fine enough to preserve cell-scale detail
+# while being fast enough for the distance transforms computed in later steps.
+target_mpp: 4.0
+
+
+# -----------------------------------------------------------------------------
+# File naming conventions
+# (only change these if your files are named differently from the defaults)
+# -----------------------------------------------------------------------------
+
+# File extension for ASAP annotation files.
+xml_suffix: .xml
+
+# Suffix appended to the slide_id to form the ROI mask filename.
+# Full mask filename = slide_id + mask_suffix
+mask_suffix: _roi_mask.tif
+
+# Subdirectory within each batch folder (under mask_root) containing ROI masks.
+mask_subpath: gt_masks/ROI
+
+# File extension for whole-slide image files.
+wsi_suffix: .mrxs

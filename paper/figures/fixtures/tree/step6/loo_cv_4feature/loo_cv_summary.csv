@@ -1,0 +1,2 @@
+n_donors,mean_auc,std_auc,permutation_p,standardize,n_perm
+4,0.9130546159933484,0.0311903837928225,,True,0

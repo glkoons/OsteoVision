@@ -1,0 +1,95 @@
+# =============================================================================
+# OsteoVision Pipeline — pip requirements
+# =============================================================================
+#
+# Covers Steps 1 and 3-6 (Python notebooks + utility modules).
+# Step 2 (bone segmentation) runs via a Docker image — see step2_bone/docker/.
+#
+# Install:
+#   pip install -r requirements.txt
+#
+# Note: openslide-python requires the OpenSlide C library to be installed
+# separately.  See https://openslide.org/download/ for platform instructions.
+#
+# Pins audited 2026-04-29 against the internal analysis image (the package
+# versions of the published `osteovision-analysis:v1.5.1`)
+# Docker image (Computational Pathology Group `pathology-pt2.7.1` base + this requirements list).
+# Lower bounds are the minimum-supported versions; upper bounds match
+# the live image where future releases would break ABI compatibility.
+# =============================================================================
+
+# numpy upper bound matches Docker image (live: 1.26.4): wholeslidedata
+# 0.0.15, ASAP's SWIG bindings, and the locally-pinned tifffile/
+# imagecodecs wheels are all compiled against the numpy 1.x C API.
+numpy >= 1.24, < 2
+# scipy upper bound: scipy 1.17+ wheels are compiled against the
+# numpy 2.x C API and would conflict with the numpy<2 pin above.
+# Live image ships scipy 1.16.2.
+scipy >= 1.7, < 1.17
+# pandas upper bound: pandas 3.x requires numpy 2.x and is therefore
+# incompatible with the numpy<2 pin above. Live image ships
+# pandas 2.3.3.
+pandas >= 1.3, < 3
+matplotlib >= 3.5
+Pillow >= 9.0           # PIL.Image — used in step2 tests; also a matplotlib transitive
+
+# openslide-python wraps the OpenSlide C library.  openslide-bin bundles
+# prebuilt OpenSlide 4.x binaries as a Python wheel and is used automatically
+# in preference to any system library, avoiding version mismatches with
+# older apt-installed libopenslide.
+openslide-python >= 1.3
+openslide-bin
+
+# tifffile / imagecodecs upper bound: the 2026+ tracks drop numpy 1.x
+# support (wheels compiled against numpy 2.x C API).  Letting pip
+# resolve to those silently produces `_ARRAY_API not found` at import
+# time when ASAP's SWIG bindings (numpy<2) are also loaded.  Live
+# image ships tifffile 2025.10.4 + imagecodecs 2025.8.2.
+tifffile >= 2022.5, < 2026
+imagecodecs >= 2022.2, < 2026
+# zarr: tifffile reads pyramid levels through zarr in the Figure 1 script and its
+# field scan; tifffile 2025.x needs zarr 3.
+zarr >= 3, < 4
+
+pyyaml >= 6.0
+tqdm >= 4.60
+# statsmodels upper bound: defensive pin to keep statsmodels on a
+# numpy-1.x-compatible release line (latest 0.14.x supports numpy<2).
+# Live image ships statsmodels 0.14.6.
+statsmodels >= 0.13, < 0.15
+# scikit-learn upper bound: scikit-learn 1.8+ wheels are compiled
+# against the numpy 2.x C API and would conflict with the numpy<2
+# pin above. Live image ships scikit-learn 1.7.2.
+scikit-learn >= 1.0, < 1.8
+jupyterlab >= 3.0
+nbconvert >= 6.0
+pytest >= 7.0
+
+# shapely pinned <2 because wholeslidedata 0.0.15's annotation parser
+# calls `shapely.geometry.Polygon(coordinates=...)`, a kwarg removed
+# in shapely 2.x.  Without this pin, any code path that opens an ASAP
+# XML annotation (e.g. `WholeSlideAnnotation(xml_path, labels=...)`
+# in `tools/make_roi_mask.py`) raises
+# `TypeError: Polygon.__new__() got an unexpected keyword argument
+# 'coordinates'`.  Discovered 2026-04-21 via a cluster probe job; the
+# Dockerfile.sol layer additionally uses `pip install --force-reinstall
+# --no-deps shapely<2` because the Computational Pathology Group base image preinstalls
+# shapely 2.x and pip's conservative resolver will not downgrade a
+# package another installed package lists as a requirement.  Live
+# image ships Shapely 1.8.5.post1.
+shapely < 2
+
+# Note on wholeslidedata + multiresolutionimageinterface (ASAP):
+#   These are required for Step 1 ROI mask writing
+#   (`tools/make_roi_mask.py` uses `wholeslidedata.write_mask`)
+#   and for any code path that opens a pyramidal TIFF via ASAP.
+#   They are NOT pip-installable in the general case — ASAP must be
+#   compiled from source against your local libtiff/libopenslide and
+#   adds Python bindings at `/opt/ASAP/bin/multiresolutionimageinterface.py`.
+#   The published `osteovision-analysis:v1.5.1` Docker image bundles
+#   ASAP (with Python 3.11 bindings) and `wholeslidedata==0.0.15`
+#   from its Computational Pathology Group `pathology-pt2.7.1` base.  External users who do
+#   not run via Docker can install wholeslidedata via
+#   `pip install wholeslidedata==0.0.15` but will additionally need
+#   to build ASAP themselves — see https://github.com/computationalpathologygroup/ASAP
+#   for build instructions.

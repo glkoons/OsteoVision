@@ -1,0 +1,48 @@
+# markdownlint config — scoped to pub/ and docs/ where polish matters.
+#
+# Relaxed rules so we don't fight the markdownlint defaults on things
+# we deliberately do (very long lines inside code blocks, ASCII-diagram
+# tables, inline HTML in the Pages index).
+
+default: true
+
+# Line length — publication text frequently exceeds 80 cols; 120 keeps
+# quality lint (no ragged single-character lines) without fighting
+# our house style.
+MD013:
+  line_length: 120
+  tables: false
+  code_blocks: false
+
+# Multiple blank lines — allow in ASCII diagrams (consort_flow.md uses
+# them liberally).
+MD012:
+  maximum: 2
+
+# Heading style consistency
+MD003:
+  style: atx
+
+# Unordered-list style consistency — we use '-'.
+MD004:
+  style: dash
+
+# Ordered-list numbering — we use 1. 2. 3. rather than all-1s.
+MD029:
+  style: ordered
+
+# Code fence style (``` rather than indent-code).
+MD046:
+  style: fenced
+
+# Inline HTML — allowed for the GitHub Pages index.html inlined in
+# pages.yml and for the occasional <kbd> / <details> tag.
+MD033: false
+
+# First-line must be a top-level heading — we skip this for files that
+# legitimately don't have one (e.g. templates).
+MD041: false
+
+# Long files with many sub-sub-subheadings — allow deep nesting.
+MD024:
+  siblings_only: true

@@ -1,0 +1,151 @@
+name: Tests
+
+# CI for the OsteoVision H&E bone pipeline.
+# Runs the offline test suites that do not require cluster access,
+# Docker images, or binary slide data. Tests that need ASAP, OpenSlide
+# WSIs, or HPC resources are either skipped via pytest markers already
+# in the test files, or excluded from this workflow entirely.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+# Cancel superseded runs on PR force-push to save CI minutes.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: pytest (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.11"]
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install OpenSlide system library
+        # openslide-python (a requirements.txt entry) needs the OpenSlide
+        # C library. Install via apt so imports succeed; tests that need
+        # actual WSI files are skipped via their own markers.
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends openslide-tools libopenslide0
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Config placeholder guard
+        # Fails if any real config.yaml (not a *_template.yaml) still
+        # carries placeholder tokens like /path/to/... or CHANGEME.
+        # See tools/check_config_placeholders.py.
+        run: python tools/check_config_placeholders.py
+
+      - name: Ruff lint (non-blocking, warn-only)
+        # Quick style / dead-import scan. Non-blocking for now — we run
+        # it as --exit-zero so it surfaces findings without gating merges
+        # until the codebase has a formal lint baseline.
+        continue-on-error: true
+        run: |
+          pip install --quiet ruff
+          ruff check --exit-zero --select E,F,W,I pipeline/ paper/figures/ || true
+
+      - name: Pytest (steps 2, 3, 3-hovernet-eval, 5, 6)
+        timeout-minutes: 20
+        run: |
+          pytest -q \
+            pipeline/step2_bone/test_step2.py \
+            pipeline/step3_cells/test_step3.py \
+            pipeline/step3_cells/test_step3_hovernet_eval.py \
+            pipeline/step5_classification/test_step5.py \
+            pipeline/step6_statistics/test_step6.py
+
+      - name: Notebook parse check (nbconvert + py_compile)
+        # Convert each pipeline notebook to a Python script and byte-compile
+        # it. This catches notebook-level regressions that pytest on the
+        # utils modules cannot see: malformed notebook JSON, syntax errors
+        # in code cells, stale `import stepX_utils` references, and similar.
+        #
+        # We deliberately do NOT execute the notebooks: from cell ~4 onward
+        # every pipeline notebook requires real MRXS / TIFF / CSV inputs
+        # that CI has no access to. Full-execution checking (e.g. nbmake)
+        # would need either mocked data fixtures or cell-tag surgery to
+        # stop after the import/config cells; parse-check covers the
+        # common regressions at a fraction of the cost. See
+        # CONTRIBUTING.md for the manual notebook-run protocol.
+        timeout-minutes: 5
+        run: |
+          set -euo pipefail
+          # jupyter (for nbconvert) is not a pipeline runtime dep; install
+          # just the converter and its minimal backend here.
+          pip install --quiet nbconvert jupyter_client
+          mkdir -p /tmp/nb_scripts
+          fail=0
+          for nb in pipeline/step*/*.ipynb; do
+            echo "--- Parsing $nb ---"
+            out="/tmp/nb_scripts/$(basename "${nb%.ipynb}").py"
+            if ! jupyter nbconvert --to script --stdout "$nb" > "$out" 2>/dev/null; then
+              echo "ERROR: nbconvert failed on $nb" >&2
+              fail=1
+              continue
+            fi
+            if ! python -m py_compile "$out"; then
+              echo "ERROR: py_compile failed on $nb (script at $out)" >&2
+              fail=1
+            fi
+          done
+          if [ "$fail" -ne 0 ]; then
+            echo "One or more notebooks failed parse check" >&2
+            exit 1
+          fi
+          echo "All notebooks parsed and compiled cleanly."
+
+      - name: Figure tests (synthetic fixtures, no data)
+        # Every figure is made by paper/figures/make_figures.py from a
+        # pipeline run. In CI the figure tests run in their no-data form:
+        # the panel-data layer, the Python panels and composites and the
+        # one-command driver run end to end on the labeled synthetic
+        # fixture in paper/figures/fixtures/, and the three histology
+        # scripts run on a synthetic slide with openslide stubbed. The
+        # regression tests against the published figures need the
+        # authors' canonical inputs (named by environment variables) and
+        # skip here. They need PyYAML, tifffile, scikit-learn and
+        # statsmodels from requirements.txt; PyMuPDF is optional
+        # (one font test skips without it).
+        timeout-minutes: 20
+        run: |
+          pytest -q -rs \
+            paper/figures/test_panel_data.py \
+            paper/figures/test_plot_panels.py \
+            paper/figures/test_histology_figures.py \
+            paper/figures/test_make_figures.py \
+            paper/figures/test_figS5.py \
+            paper/figures/test_figC1.py
+
+      - name: Upload pytest logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: pytest-logs-py${{ matrix.python-version }}
+          path: |
+            **/pytest-*.log
+            **/.pytest_cache/
+          if-no-files-found: ignore
+          retention-days: 7

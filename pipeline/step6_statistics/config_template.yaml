@@ -1,0 +1,154 @@
+# =============================================================================
+# config_template.yaml — Step 6: Statistical Analysis
+# OsteoVision Pipeline
+# =============================================================================
+#
+# HOW TO USE:
+#   1. Copy this file to config.yaml.
+#   2. Fill in all paths below (pointing to outputs from steps 1-6).
+#   3. Set config_path in the first cell of step6_statistics.ipynb.
+#   4. Run all cells in the notebook top to bottom.
+#
+# This single config serves both sections of the Step 6 notebook:
+#   Section A — Headline GEE (sex/age effects on cell density)
+#   Section B — Detection & classification performance comparison
+#
+# PATH FORMAT:
+#   Use forward slashes on all platforms, including Windows.
+#   Avoid backslashes (\) — they can cause errors in YAML.
+# =============================================================================
+
+
+# =============================================================================
+# Section A — Headline GEE: Sex and Age Effects
+# =============================================================================
+
+# -----------------------------------------------------------------------------
+# Input: compiled cell count CSV (produced by Step 6)
+# -----------------------------------------------------------------------------
+
+# Path to the compiled CSV with cell counts, bone area, and donor metadata.
+# This is the output of Step 6 (compile_cell_counts.py).
+#
+# Example:  /data/user/output/step6/cell_counts_compiled.csv
+input_csv: /path/to/step6/cell_counts_compiled.csv
+
+# -----------------------------------------------------------------------------
+# Column names
+# (only change these if your CSV uses different column names)
+# -----------------------------------------------------------------------------
+
+# Column containing the unique donor identifier
+donor_col: donor_id
+
+# Column containing sex ("F" for female, "M" for male).
+# "M" is always used as the reference group — rate ratios are reported
+# as female relative to male.
+sex_col: sex
+
+# Column containing donor age in years (continuous)
+age_col: age
+
+# Column containing the tissue block (batch/tissue block) identifier.
+# Used as a fixed covariate to absorb systematic between-block differences.
+block_col: block_id
+
+# Column containing the slide identifier (one row per slide)
+slide_col: slide_id
+
+# Column containing bone area per slide in mm²
+bone_area_col: bone_area_mm2
+
+# List of columns containing raw cell counts (one per cell type)
+cell_type_cols:
+  - Osteocytes
+  - Osteoblasts
+  - Osteoclasts
+
+# -----------------------------------------------------------------------------
+# Statistical model parameters
+# -----------------------------------------------------------------------------
+
+# Fixed dispersion parameter (alpha) for the Negative Binomial family.
+nb_alpha: 1.0
+
+# Maximum number of GEE iterations.
+gee_maxiter: 200
+
+# Z-score multiplier for confidence intervals (1.96 = 95% CI).
+ci_multiplier: 1.96
+
+# Report age rate ratios per this many years (10 = per decade).
+age_scale_years: 10
+
+
+# =============================================================================
+# Section B — Detection & Classification Performance Comparison
+# =============================================================================
+
+# -----------------------------------------------------------------------------
+# Input files (outputs from earlier pipeline steps)
+# -----------------------------------------------------------------------------
+
+# Step 4: per-slide detection evaluation (hovernet_eval_ALL.csv)
+step4_eval_csv: /path/to/step4/evaluation/hovernet_eval_ALL.csv
+
+# Step 5: per-nucleus labeled dataset (labeled_nuclei.csv)
+step5_nuclei_csv: /path/to/step5/training/labeled_nuclei.csv
+
+# Step 6: compiled cell counts with donor metadata
+# (often the same file as input_csv above)
+step6_counts_csv: /path/to/step6/cell_counts_compiled.csv
+
+# Step 3: per-slide HoVer-Net timing (optional — leave blank to skip)
+timing_csv: /path/to/step3/timing_original_hovernet.csv
+
+# Step 5: slide-level classifier predictions (optional — for GEE comparison)
+# Produced by step5_utils.predict_full_dataset.
+# step5_predictions_csv: /path/to/step5/predictions/predicted_cell_counts.csv
+
+# Bone-proximity bands to analyse (µm)
+bands_um:
+  - 20.0
+  - 40.0
+
+
+# =============================================================================
+# Shared settings
+# =============================================================================
+
+# Output directory for all Step 6 results (both sections).
+# The directory will be created automatically if it does not exist.
+output_dir: /path/to/output/step6
+
+# Output figure resolution in dots per inch (DPI).
+figure_dpi: 150
+
+# Colour scheme for sex in plots (Section A violin/CLR figures).
+colors_sex:
+  F: "#009E73"
+  M: "#0072B2"
+
+# Small constant added to densities before CLR transform to avoid log(0).
+clr_pseudocount: 0.5
+
+# -----------------------------------------------------------------------------
+# Excluded slides (read by pipeline/slide_exclusion.py)
+# -----------------------------------------------------------------------------
+
+# CSV of PUBLIC slide IDs (BONE_0001 to BONE_0310) to leave out of every
+# step 4 to 6 analysis, one row per slide with the reason. The shipped list,
+# pipeline/excluded_slides.csv, is empty: the published dataset holds
+# exactly the 310 slides of the analysis cohort.
+# A relative path is looked up from the current folder, then from the
+# pipeline/ folder, so the default finds the shipped list.
+# Every listed slide must be present in the input, otherwise the run stops:
+# a list that silently matches nothing would leave those slides in.
+# Analyzing your own cohort (not OsteoVision), or a subset of slides
+# without the listed ones (for example one demo slide)? Set this to null.
+excluded_slides: excluded_slides.csv
+
+# Only needed when your files are named with internal names instead of the
+# public slide IDs: a CSV with the columns old_name (internal name) and
+# new_name (public ID). Readers of the published dataset leave this null.
+slide_id_mapping_csv: null

@@ -1,0 +1,168 @@
+# =============================================================================
+# config_template.yaml — Step 3: GT Nucleus Distance Mapping
+# OsteoVision Pipeline
+# =============================================================================
+#
+# HOW TO USE:
+#   1. Copy this file to config.yaml (or any name you like).
+#   2. Fill in all paths below.
+#   3. Set config_path in the first cell of step3_cells.ipynb to point here.
+#   4. Run all cells in the notebook top to bottom.
+#
+# PATH FORMAT:
+#   Use forward slashes on all platforms, including Windows.
+#   Avoid backslashes (\) — they can cause errors in YAML.
+# =============================================================================
+
+
+# -----------------------------------------------------------------------------
+# Input: annotation XML files
+# -----------------------------------------------------------------------------
+
+# Root folder containing ASAP XML annotation files.
+# Expected structure: xml_root / slide_id.xml
+#
+# Example:  /data/user/data/bonediscs/annotations/curated
+xml_root: /path/to/annotations/curated
+
+
+# -----------------------------------------------------------------------------
+# Input: bone segmentation masks (output of Step 2)
+# -----------------------------------------------------------------------------
+
+# Root folder for bone segmentation TIFF pyramids (output of Step 2).
+# Expected structure: bone_root / slide_id_bone.tif
+#
+# Example:  /data/user/experiments/bone_inference
+bone_root: /path/to/bone_inference
+
+
+# -----------------------------------------------------------------------------
+# Input: ROI alignment CSV (output of Step 1)
+# -----------------------------------------------------------------------------
+
+# Path to roi_alignment.csv produced by Step 1.
+# This file contains the coordinate-mapping parameters for each slide.
+#
+# Example:  /data/user/analysis/step1_roi/roi_alignment.csv
+roi_alignment_csv: /path/to/roi_alignment.csv
+
+
+# -----------------------------------------------------------------------------
+# Output directory
+# -----------------------------------------------------------------------------
+
+# Where to write GT_nucdistmap.csv and the processing log.
+# The directory will be created automatically if it does not exist.
+#
+# Example:  /data/user/analysis/step3_distance
+output_dir: /path/to/output/step3_distance
+
+
+
+
+# -----------------------------------------------------------------------------
+# Distance analysis parameters
+# -----------------------------------------------------------------------------
+
+# Base resolution of the bone mask TIFFs at pyramid level 0 (µm/px). Used only
+# when a TIFF has no resolution tags; the Step 2 masks record their own
+# spacing (about 0.485 µm/px), which is read from the file.
+bone_base_mpp: 0.5
+
+# Target working resolution for the distance transform (µm/px).
+# The bone mask pyramid level closest to this value is selected.
+# 4.0 µm/px gives a good balance between spatial detail and speed —
+# the distance transform on a coarser map is much faster than on level 0.
+target_mpp: 4.0
+
+# Distance thresholds (µm) for counting cells in spatial bands.
+# Cells within each threshold are counted separately in the output CSV.
+# 20 µm is the primary band; 40 µm is used for sensitivity analysis.
+distance_bands_um:
+  - 20
+  - 40
+
+# QC1 threshold: minimum fraction of GT nuclei that must be within
+# qc1_max_dist_um µm of bone for a slide to pass quality control.
+# Slides below this threshold are flagged as qc1_pass=False and should
+# be excluded from downstream analysis.
+# Rationale: if fewer than 80% of cells are near bone, the bone mask or
+# the coordinate mapping has likely failed for this slide.
+qc1_min_fraction: 0.8
+
+# Maximum distance (µm) used for the QC1 fraction calculation.
+qc1_max_dist_um: 100.0
+
+
+# -----------------------------------------------------------------------------
+# File naming conventions
+# (only change these if your files are named differently from the defaults)
+# -----------------------------------------------------------------------------
+
+# File extension for ASAP annotation files.
+xml_suffix: .xml
+
+# Suffix appended to slide_id to form the bone mask filename.
+bone_suffix: _bone.tif
+
+
+# =============================================================================
+# HoVer-Net evaluation (step3_hovernet_eval.py / step3_cells.ipynb, Section B)
+# =============================================================================
+
+# -----------------------------------------------------------------------------
+# Input: HoVer-Net JSON predictions
+# -----------------------------------------------------------------------------
+
+# Root folder containing HoVer-Net JSON output files.
+# Expected structure: hovernet_json_root / slide_id.json
+#
+# Example:  /data/user/experiments/scheduler/batch1/hovernet/HE
+hovernet_json_root: /path/to/hovernet/HE
+
+# Suffix appended to slide_id to form the HoVer-Net JSON filename.
+hovernet_json_suffix: .json
+
+
+# -----------------------------------------------------------------------------
+# HoVer-Net coordinate transformation parameters
+# -----------------------------------------------------------------------------
+
+# Pixel resolution at which HoVer-Net was run (µm/px).
+# Two options:
+#   - "wsi" (DEFAULT, matches the published osteovision-celldetect Docker):
+#     coordinates are in WSI level-0 pixel space; mpp is auto-derived from
+#     the slide's alignment (wsi_mpp from roi_alignment.csv).
+#   - A number (e.g. 0.24) only if HoVer-Net was run at a fixed resolution
+#     with output in ROI-local pixel space (non-standard).
+# If unsure, run the coordinate grid search (step3_cells.ipynb, Section B).
+hovernet_mpp: "wsi"
+
+# Whether to swap x and y in the HoVer-Net centroid array.
+# The original public HoVer-Net uses [x, y] ordering — set to false.
+# Only set true if your HoVer-Net version uses [row, col] = [y, x].
+# If unsure, run the coordinate grid search in the notebook.
+hovernet_flip_xy: false
+
+# Whether to add the ROI origin offset when converting HoVer-Net coordinates
+# to WSI space. Set to false (DEFAULT, matches the published Docker) when
+# coordinates are already in WSI level-0 pixel space. Set to true only for
+# non-standard HoVer-Net JSON where coordinates are ROI-local.
+hovernet_add_roi_offset: false
+
+
+# -----------------------------------------------------------------------------
+# Evaluation parameters
+# -----------------------------------------------------------------------------
+
+# Bone-proximity band for evaluation (µm).
+# Only nuclei within this distance from bone are included in TP/FP/FN counts.
+# 20 µm is the primary analysis band; 40 µm is used for sensitivity analysis.
+bone_band_eval_um: 20.0
+
+# Matching tolerance radius (µm).
+# A predicted centroid is a True Positive if it falls within this distance
+# of an unmatched GT centroid.
+# 10 µm is the project-locked default (validated in steps 5 and 6).
+match_radius_um: 10.0

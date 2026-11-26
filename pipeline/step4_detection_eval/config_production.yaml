@@ -1,0 +1,115 @@
+# =============================================================================
+# config_production.yaml — Step 4: Full-dataset evaluation on a Slurm cluster
+# OsteoVision Pipeline
+# =============================================================================
+#
+# Production config for running Step 4 on all 310 slides from the
+# OsteoVision dataset. Uses the output layout from production SLURM
+# scripts (steps 1-3).
+#
+# Production output paths:
+#   ROI masks:      /path/to/your/data/osteovision/step1/roi_masks/{SLIDE_ID}_roi_mask.tif
+#   Bone masks:     /path/to/your/data/osteovision/step2/tissue_masks/{SLIDE_ID}_bone.tif
+#   HoVerNet JSON:  /path/to/your/data/osteovision/step3/hovernet/{SLIDE_ID}/json/{SLIDE_ID}.json
+#   WSIs:           /path/to/wsi/dataset/images/{SLIDE_ID}/{SLIDE_ID}.mrxs
+#   Annotations:    /path/to/wsi/dataset/annotations/{SLIDE_ID}.xml
+#
+# =============================================================================
+
+
+# -----------------------------------------------------------------------------
+# Required paths
+# -----------------------------------------------------------------------------
+
+# Annotation XMLs (flat directory)
+xml_root: /path/to/wsi/dataset/annotations
+
+# Production output root — masks and HoVerNet JSON are in subdirectories.
+# The subdir paths below are set to match the production output layout.
+masks_root: /path/to/your/data/osteovision
+
+# Whole-slide images
+wsi_root: /path/to/wsi/dataset/images
+
+# Output directory for evaluation CSVs
+output_dir: /path/to/your/data/osteovision/step5/evaluation
+
+
+# -----------------------------------------------------------------------------
+# File naming — production output layout
+# -----------------------------------------------------------------------------
+
+roi_group_name: roi
+
+dot_groups:
+  - Osteocytes
+  - Osteoblasts
+
+bone_label: 2
+
+# Production paths under masks_root:
+#   bone: masks_root/step2/tissue_masks/{SLIDE_ID}_bone.tif
+#   roi:  masks_root/step1/roi_masks/{SLIDE_ID}_roi_mask.tif
+#   json: masks_root/step3/hovernet/{SLIDE_ID}/json/{SLIDE_ID}.json
+bone_mask_subdir:
+  - step2
+  - tissue_masks
+
+bone_mask_suffix: _bone.tif
+
+roi_mask_subdir:
+  - step1
+  - roi_masks
+
+roi_mask_suffix: _roi_mask.tif
+
+hovernet_subdir:
+  - step3
+  - hovernet
+
+# HoVerNet JSON: discover_slides auto-detects both flat and nested layouts:
+#   flat:   masks_root/step3/hovernet/{SLIDE_ID}.json
+#   nested: masks_root/step3/hovernet/{SLIDE_ID}/json/{SLIDE_ID}.json (production)
+hovernet_suffix: .json
+
+wsi_suffix: .mrxs
+
+
+# -----------------------------------------------------------------------------
+# Parameters (validated — do not change without re-validation)
+# -----------------------------------------------------------------------------
+
+target_mpp: 4.0
+max_pages_to_scan: 16
+max_dist_um_for_crop: 110.0
+qc1_min_fraction: 0.80
+qc2_min_fraction: 0.20
+bands_um:
+  - 20.0
+  - 40.0
+match_radius_um: 10.0
+wsi_mpp_fallback: 0.2426
+
+
+# -----------------------------------------------------------------------------
+# Slide splits for Step 5
+# -----------------------------------------------------------------------------
+
+donor_id_csv: /path/to/your/data/osteovision/donor_metadata.csv
+split_train_frac: 0.70
+split_val_frac: 0.15
+split_random_seed: 42
+
+# -----------------------------------------------------------------------------
+# Excluded slides (read by pipeline/slide_exclusion.py)
+# -----------------------------------------------------------------------------
+# Public slide IDs to leave out. The shipped list is empty: the deposit
+# holds exactly the 310 analysis slides. Relative paths resolve against the pipeline/ folder of the clone
+# that runs, so the list and the code come from the same commit.
+excluded_slides: excluded_slides.csv
+# Production files are named with internal names, so the public IDs are
+# matched through the internal mapping (tracked in the private repository,
+# not part of the public export). With the mapping set, the namespace check
+# runs even on the empty list: a file whose internal name is not in the
+# mapping stops the run.
+slide_id_mapping_csv: ../pub/data/private_name_mapping.csv

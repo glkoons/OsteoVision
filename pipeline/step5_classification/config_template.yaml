@@ -1,0 +1,247 @@
+# =============================================================================
+# config_template.yaml — Step 5: Post-hoc Cell-Type Classifier Training
+# OsteoVision Pipeline
+# =============================================================================
+#
+# HOW TO USE:
+#   1. Copy this file to config.yaml.
+#   2. Fill in all paths under "Required paths" below.
+#   3. Set config_path in the first cell of step5_training.ipynb.
+#   4. Run all cells top to bottom.
+#
+# PATH FORMAT:
+#   Use forward slashes on all platforms, including Windows.
+#   Avoid backslashes (\) — they can cause errors in YAML.
+# =============================================================================
+
+
+# -----------------------------------------------------------------------------
+# Required paths
+# -----------------------------------------------------------------------------
+
+# CSV with slide-level train/val/test split assignments.
+# Required columns: slide_id, batch, split ∈ {train, val, test}.
+# Produce this from the Step 4 QC1-passing slide list using the notebook's
+# "Create slide-level split" cell, or prepare it manually.
+# Example: /data/user/analysis/step4_pretrained/qc1_slide_splits.csv
+splits_csv: /path/to/qc1_slide_splits.csv
+
+# Root directory for HoVerNet JSON predictions.
+# Supports two layouts (auto-detected):
+#   Flat:   {hovernet_root}/{slide_id}.json
+#   Nested: {hovernet_root}/{slide_id}/json/{slide_id}.json
+# Example: /data/user/experiments/scheduler/hovernet/HE
+#
+# GPU-FREE PATH: If you downloaded the Radboud Data Repository collection,
+# point this path at its precomputed_public/hovernet_json/ folder. The flat
+# layout ({slide_id}.json) is auto-detected.
+hovernet_root: /path/to/hovernet/HE
+
+# Root directory for GT ASAP XML annotations (flat — no subfolders):
+#   {xml_root}/{slide_id}.xml
+# Example: /data/user/data/bonediscs/annotations/curated
+xml_root: /path/to/annotations/curated
+
+# Where to write all outputs (CSVs, figures).
+# The directory will be created automatically if it does not exist.
+# Example: /data/user/analysis/step5_training
+output_dir: /path/to/output/step5_training
+
+
+# -----------------------------------------------------------------------------
+# Optional paths (required for bone surface distance feature)
+# -----------------------------------------------------------------------------
+# If masks_root AND wsi_root are both set, bone surface distances will be
+# computed for each nucleus and used as the primary classifier feature.
+# If either is not set, surface distances are skipped (set to NaN) and the
+# classifier uses only morphology features (plus intensity if use_intensity
+# is enabled).
+
+# Root directory for bone/ROI mask TIFFs (same structure as Step 4 masks_root):
+#   Bone masks: {masks_root}/bone_segmentation/HE/{slide_id}_bone.tif
+#   ROI masks:  {masks_root}/gt_masks/ROI/{slide_id}_roi_mask.tif
+# Example: /data/user/experiments/scheduler
+#
+# GPU-FREE PATH: With the Radboud Data Repository collection, set masks_root
+# to a folder that contains both the collection and your Step 1 output, and
+# set bone_mask_subdir and roi_mask_subdir below to the paths under it, for
+# example [collection, precomputed_public, tissue_masks] and
+# [output, roi_masks]. tools/run_cpu_path.py writes a filled-in copy.
+masks_root: null   # set to your scheduler path, or leave null to skip
+
+# Root directory for whole-slide images (for OpenSlide mpp):
+#   {wsi_root}/{slide_id}/{slide_id}.mrxs
+# Example: /data/user/data/bonediscs/images/MRXS
+wsi_root: null     # set to your WSI path, or leave null to skip
+
+
+# -----------------------------------------------------------------------------
+# File naming conventions
+# (only change if your file names differ from the defaults)
+# -----------------------------------------------------------------------------
+
+hovernet_subdir:
+  - hovernet
+  - HE
+
+hovernet_suffix: .json
+
+# The original public HoVer-Net uses [x, y] ordering — set to false.
+# Only set true if your HoVer-Net version uses [row, col] = [y, x].
+hovernet_flip_xy: false
+
+xml_suffix: .xml
+wsi_suffix: .mrxs
+bone_mask_subdir:
+  - bone_segmentation
+  - HE
+bone_mask_suffix: _bone.tif
+roi_mask_subdir:
+  - gt_masks
+  - ROI
+roi_mask_suffix: _roi_mask.tif
+
+
+# -----------------------------------------------------------------------------
+# Biological / statistical parameters (LOCKED)
+# -----------------------------------------------------------------------------
+
+# Microns per pixel for WSI level-0 coordinates.
+# HoVerNet and ASAP GT coordinates are in WSI pixels; multiply by this to
+# convert to µm for distance calculations.
+# 0.24 µm/px is the value used for this dataset (native 0.2426 µm/px;
+# 3DHISTECH Pannoramic 1000, 20× objective, MIRAX .mrxs files).
+mpp_um_per_px: 0.24
+
+# Maximum GT-to-prediction matching distance in µm.
+# Detections farther than this from any GT dot are discarded.
+# LOCKED at 10 µm — changing this alters the labeled dataset composition.
+match_radius_um: 10.0
+
+# Keep only nuclei within this distance from the bone surface (µm).
+# 40 µm is the validated band from Step 4.
+surface_band_um: 40.0
+
+# Bone label value in the bone segmentation mask.
+bone_label: 2
+
+# Working pyramid page target resolution (µm/px) for surface distance EDT.
+target_mpp: 4.0
+
+# Fallback mpp if OpenSlide is unavailable.
+wsi_mpp_fallback: 0.2426
+
+# Maximum pages to scan when selecting the bone/ROI pyramid page.
+max_pages_to_scan: 16
+
+# Crop margin for EDT computation (must be >= surface_band_um).
+max_dist_um_for_crop: 110.0
+
+
+# -----------------------------------------------------------------------------
+# Classifier parameters
+# -----------------------------------------------------------------------------
+
+# Random seed for reproducibility (affects classifier initialisation).
+seed: 1337
+
+# Classifier type.
+# "logistic" — logistic regression with balanced class weights (default).
+# For richer feature sets, consider switching to LightGBM manually.
+classifier_type: logistic
+
+# Include HoVerNet inst_size (nucleus pixel area) as a feature.
+# Default false — inst_size is redundant with the contour-derived
+# morphology features (area_px2, circularity, bbox_eccentricity) already
+# included when use_morphology is true, and on the preliminary 3-slide
+# test it slightly reduced AUC. Not re-tested on the full
+# cohort because the 9-feature shipped model already captures the
+# relevant size information via area_px2. Kept as a developer toggle.
+use_inst_size: false
+
+# use_morphology: when HoVer-Net output includes per-nucleus contour
+# polygons (standard JSONs from the public `run_infer.py`), compute
+# area_px2, circularity, and bbox_eccentricity as additional features.
+# The shipped 9-feature classifier uses morphology (3) + spatial (1) +
+# intensity (5) features; set use_morphology=true AND use_intensity=true
+# to reproduce the shipped model via the HPC training scripts.
+# false = single-feature (bone-surface distance) fallback — use this
+# when running the flat-format JSONs from Joey Spronck's scheduler
+# variant, or when you want a minimal, strictly spatial baseline.
+use_morphology: true
+
+# use_intensity: extract H&E stain-space intensity features per nucleus
+# from WSI patches (Ruifrok & Johnston fixed-matrix deconvolution).
+# Adds 5 features: H_mean, H_std, E_mean, E_std, HE_ratio.
+# Requires wsi_root to be set and openslide-python installed.
+# true  = shipped 9-feature model (spatial + morphology + intensity)
+# false = 4-feature baseline (spatial + morphology only)
+use_intensity: true    # The released nine-feature model (this notebook's default). The intensity extraction takes several hours on the full dataset; set false for a quick five-feature morphology-only run. Batch extraction: paper/cluster_jobs/step5/08_run_step5_training_with_intensity.sh.
+
+# Patch size in pixels at the target pyramid level for intensity extraction.
+# Default 32 px at level 1 (0.485 µm/px on the OsteoVision scans) = ~15.5 µm
+# per side; the same 32 px would be ~7.8 µm at level 0 (0.243 µm/px).
+intensity_patch_px: 32
+
+# WSI pyramid level to read from for intensity patches.
+# 0 = full resolution, 1 = ~2x downsampled (default, recommended for speed).
+intensity_level: 1
+
+
+# -----------------------------------------------------------------------------
+# Figure parameters
+# -----------------------------------------------------------------------------
+
+# Output figure resolution (DPI).
+# 150 for on-screen review; 300 for publication.
+figure_dpi: 150
+
+
+# -----------------------------------------------------------------------------
+# Full-dataset prediction (after training)
+# -----------------------------------------------------------------------------
+# These keys are used by predict_full_dataset() to apply a classifier to all
+# HoVerNet detections in the dataset. Training is not needed to apply the
+# published classifier.
+
+# The model to apply. Either the released classifier, a plain-text parameter
+# file applied by feature name:
+#   model_path: /path/to/step5_classification/model/classifier_parameters.yaml
+#   (the same file is in the collection's precomputed_public/ folder)
+# or a pickle from your own training run (output_dir/classifier_model.pkl).
+# model_path: /path/to/classifier_parameters.yaml
+
+# Where to write prediction CSVs (predicted_cell_counts.csv, predicted_nuclei.csv)
+# predict_output_dir: /path/to/output/step5_predictions
+
+# Inference settings of the published counts (v1.5 and later). Only
+# predict_full_dataset() reads them; training ignores them.
+# asymmetric_band: keep nuclei deep inside bone (osteocytes) regardless of
+#   their distance from the surface; the 40 um band still limits the marrow side.
+asymmetric_band: true
+# Drop predicted osteocytes whose hematoxylin mean is below this percentile
+# of the slide's predicted osteocytes (empty-lacuna filter). null = off.
+min_h_mean_percentile: 5.0
+min_h_mean: null
+lacuna_inst_size_max: null
+
+# -----------------------------------------------------------------------------
+# Excluded slides (read by pipeline/slide_exclusion.py)
+# -----------------------------------------------------------------------------
+
+# CSV of PUBLIC slide IDs (BONE_0001 to BONE_0310) to leave out of every
+# step 4 to 6 analysis, one row per slide with the reason. The shipped list,
+# pipeline/excluded_slides.csv, is empty: the published dataset holds
+# exactly the 310 slides of the analysis cohort.
+# A relative path is looked up from the current folder, then from the
+# pipeline/ folder, so the default finds the shipped list.
+# Every listed slide must be present in the input, otherwise the run stops:
+# a list that silently matches nothing would leave those slides in.
+# Analyzing your own cohort (not OsteoVision), or a subset of slides
+# without the listed ones (for example one demo slide)? Set this to null.
+excluded_slides: excluded_slides.csv
+
+# Only needed when your files are named with internal names instead of the
+# public slide IDs: a CSV with the columns old_name (internal name) and
+# new_name (public ID). Readers of the published dataset leave this null.
+slide_id_mapping_csv: null

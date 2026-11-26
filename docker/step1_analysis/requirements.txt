@@ -1,0 +1,68 @@
+# =============================================================================
+# requirements.txt — OsteoVision Analysis Image (Steps 1, 3-7)
+# =============================================================================
+#
+# numpy pinned to <2 for ABI compatibility with scipy and other packages
+# that were compiled against the numpy 1.x C API.
+
+# ---- Core scientific stack --------------------------------------------------
+numpy>=1.24,<2
+scipy>=1.7
+pandas>=1.3
+
+# ---- Visualisation ----------------------------------------------------------
+matplotlib>=3.5
+Pillow>=9.0   # PIL.Image — needed by tests and by matplotlib's image codec
+
+# ---- Whole-slide image I/O --------------------------------------------------
+# openslide-python wraps the OpenSlide C library.  openslide-bin bundles
+# prebuilt OpenSlide 4.x binaries as a Python wheel and is used automatically
+# by openslide-python in preference to any system library.  This avoids
+# version mismatches with the apt-installed libopenslide-dev (3.4.1).
+openslide-python>=1.3
+openslide-bin
+
+# ---- Geometry (shapely) -----------------------------------------------------
+# shapely pinned to <2 because wholeslidedata 0.0.15's annotation parser
+# calls `shapely.geometry.Polygon(coordinates=...)`, a kwarg removed in
+# shapely 2.x. Without this pin, any v1.2+ code path that opens an ASAP
+# XML via `WholeSlideAnnotation(xml_path, labels=...)` raises
+# `TypeError: Polygon.__new__() got an unexpected keyword argument
+# 'coordinates'`. Discovered 2026-04-21-b via smoke test of
+# `tools/make_roi_mask.py` inside v1.2 (jobs 802023 + 802026).
+shapely<2
+
+# ---- Pyramidal TIFF I/O -----------------------------------------------------
+# Upper bound because tifffile's 2025+ releases drop numpy 1.x support
+# (the wheel is compiled against numpy 2.0's C API). Letting pip
+# resolve to those silently produces `_ARRAY_API not found` at import
+# time when ASAP's SWIG bindings (numpy<2) are also loaded. Discovered
+# 2026-04-24 while wiring the pub/poster/figures/asap/ showcase
+# notebook to ASAP's Python bindings.
+tifffile>=2022.5,<2025
+
+# ---- TIFF codec support (LZW and other compressed TIFFs) -------------------
+# Same numpy-1.x-compatibility upper bound as tifffile above.
+imagecodecs>=2022.2,<2025
+
+# ---- Configuration ----------------------------------------------------------
+pyyaml>=6.0
+
+# ---- Progress bars ----------------------------------------------------------
+tqdm>=4.60
+
+# ---- Machine learning (Step 6 — logistic regression classifier) ------------
+scikit-learn>=1.0
+
+# ---- Statistics (Step 4 — GEE models) --------------------------------------
+statsmodels>=0.13
+
+# ---- Jupyter (notebook interface for interactive use) -----------------------
+jupyterlab>=3.0
+nbconvert>=6.0
+
+# ---- Testing (optional; used by reviewers running `pytest` in-container) ---
+# Kept intentionally — the published image is also used as the CI/review
+# target, not just for end-user analysis. If a slimmer distribution image
+# is needed, drop this line in a downstream Dockerfile layer.
+pytest>=7.0

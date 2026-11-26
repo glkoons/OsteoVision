@@ -1,0 +1,77 @@
+# Pre-commit configuration for the OsteoVision pipeline repository.
+#
+# Contributors: install with
+#     pip install pre-commit
+#     pre-commit install
+# After installation, these hooks run automatically on every `git commit`.
+#
+# Hook versions below are pinned to recent stable tags. Bump periodically
+# (e.g. run `pre-commit autoupdate` every few months).
+
+exclude: |
+  (?x)^(
+      logs/.*|
+      debug/.*|
+      paper/figures/.*\.py
+  )$
+
+repos:
+  # Standard hygiene hooks (whitespace, EOF, large files, YAML, merge markers,
+  # line endings). Bump periodically.
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+        # nbstripout (below) rewrites notebooks; exclude .ipynb here to avoid
+        # a two-hook fight over trailing newlines in JSON.
+        exclude: \.ipynb$
+      - id: check-added-large-files
+        args: ["--maxkb=5000"]
+      - id: check-yaml
+      - id: check-merge-conflict
+      - id: mixed-line-ending
+        args: ["--fix=lf"]
+
+  # Strip Jupyter notebook outputs on commit. Keeps diffs small and prevents
+  # committing large rendered PNGs embedded in notebook cells. Bump periodically.
+  - repo: https://github.com/kynan/nbstripout
+    rev: 0.7.1
+    hooks:
+      - id: nbstripout
+
+  # Shell script lint — catches common bash mistakes before they hit CI.
+  - repo: https://github.com/shellcheck-py/shellcheck-py
+    rev: v0.10.0.1
+    hooks:
+      - id: shellcheck
+        args: ["--severity=warning"]   # info-level noise is too chatty
+        types: [shell]
+
+  # Markdown lint — catches dead links, inconsistent heading levels, broken
+  # tables. Scoped to the figure and docs folders, where we care about polish; internal
+  # development notes are left alone.
+  - repo: https://github.com/igorshubovych/markdownlint-cli
+    rev: v0.42.0
+    hooks:
+      - id: markdownlint
+        args: ["--config", ".markdownlint.yaml", "paper/", "docs/"]
+        files: "^(paper|docs)/.*\\.md$"
+
+  # ---------------------------------------------------------------------------
+  # Optional, opt-in hooks below. Uncomment if you want strict linting and
+  # auto-formatting locally. These are intentionally off by default so that
+  # casual contributors (wet-lab researchers editing a notebook) are not
+  # blocked by style checks.
+  # ---------------------------------------------------------------------------
+  #
+  # - repo: https://github.com/astral-sh/ruff-pre-commit
+  #   rev: v0.7.1
+  #   hooks:
+  #     - id: ruff
+  #       args: ["--fix"]
+  #
+  # - repo: https://github.com/psf/black
+  #   rev: 24.10.0
+  #   hooks:
+  #     - id: black

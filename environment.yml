@@ -1,0 +1,130 @@
+name: osteovision
+# =============================================================================
+# OsteoVision Pipeline — Shared Conda Environment
+# =============================================================================
+#
+# Covers Steps 1 and 3–6 (Python notebooks + utility modules).
+# Step 2 (bone segmentation) runs via a Docker image that includes PyTorch —
+# see step2_bone/docker/ for its separate environment.
+#
+# CREATE:
+#   conda env create -f environment.yml
+#   conda activate osteovision
+#
+# UPDATE (after pulling new code):
+#   conda env update -f environment.yml --prune
+#
+# REMOVE:
+#   conda env remove -n osteovision
+#
+# Pins audited 2026-04-29 against the internal analysis image (the package
+# versions of the published `osteovision-analysis:v1.5.1`)
+# Docker image; lower bounds are minimum-supported versions, upper
+# bounds match the live image where future releases would break ABI
+# compatibility.
+# =============================================================================
+
+channels:
+  - conda-forge
+  - defaults
+
+dependencies:
+  # ---- Core scientific stack ------------------------------------------------
+  # numpy pinned to <2 for ABI compatibility with scipy/statsmodels and other
+  # packages compiled against the numpy 1.x C API (matches Docker image,
+  # which ships numpy 1.26.4).  ASAP's SWIG bindings and the
+  # tifffile/imagecodecs wheels pinned below also require numpy<2.
+  - conda-forge::python >= 3.9
+  - conda-forge::numpy >= 1.24, < 2
+  # scipy upper bound: scipy 1.17+ wheels are compiled against the
+  # numpy 2.x C API and would conflict with the numpy<2 pin above.
+  # Live image ships scipy 1.16.2.
+  - conda-forge::scipy >= 1.7, < 1.17
+  # pandas upper bound: pandas 3.x requires numpy 2.x and is therefore
+  # incompatible with the numpy<2 pin above. Live image ships
+  # pandas 2.3.3.
+  - conda-forge::pandas >= 1.3, < 3
+
+  # ---- Visualisation --------------------------------------------------------
+  - conda-forge::matplotlib >= 3.5
+  - conda-forge::pillow >= 9.0   # PIL.Image — used in tests and by matplotlib
+
+  # ---- Whole-slide image I/O ------------------------------------------------
+  # openslide-python wraps the OpenSlide C library.  openslide-bin (pip-only)
+  # bundles prebuilt OpenSlide 4.x binaries and is used automatically by
+  # openslide-python in preference to any system library.  This avoids
+  # version mismatches with older system libopenslide installs and matches
+  # the Docker image's install path.
+  - conda-forge::openslide-python >= 1.3
+
+  # ---- Pyramidal TIFF I/O ---------------------------------------------------
+  # Upper bound: 2026+ tracks of tifffile/imagecodecs drop numpy 1.x
+  # support (wheels compiled against numpy 2.x C API), which silently
+  # breaks ASAP's SWIG bindings (numpy<2) at import time.  Live image
+  # ships tifffile 2025.10.4 + imagecodecs 2025.8.2.
+  - conda-forge::tifffile >= 2022.5, < 2026
+  - conda-forge::zarr >= 3, < 4   # tifffile 2025.x reads pyramid levels through zarr 3
+
+  # ---- Configuration --------------------------------------------------------
+  - conda-forge::pyyaml >= 6.0
+
+  # ---- Progress bars (used in Step 5 batch loops) --------------------------
+  - conda-forge::tqdm >= 4.60
+
+  # ---- TIFF codec support (LZW and other compressed TIFFs in Step 5) -------
+  - conda-forge::imagecodecs >= 2022.2, < 2026
+
+  # ---- Statistics (Step 4 — GEE models) ------------------------------------
+  # statsmodels upper bound: defensive pin to keep statsmodels on a
+  # numpy-1.x-compatible release line (latest 0.14.x supports numpy<2).
+  # Live image ships statsmodels 0.14.6.
+  - conda-forge::statsmodels >= 0.13, < 0.15
+
+  # ---- Machine learning (Step 6 — logistic regression classifier) ----------
+  # scikit-learn upper bound: scikit-learn 1.8+ wheels are compiled
+  # against the numpy 2.x C API and would conflict with the numpy<2
+  # pin above. Live image ships scikit-learn 1.7.2.
+  - conda-forge::scikit-learn >= 1.0, < 1.8
+
+  # ---- Geometry (shapely) ---------------------------------------------------
+  # shapely pinned <2 because wholeslidedata 0.0.15's annotation parser
+  # calls `shapely.geometry.Polygon(coordinates=...)`, a kwarg removed
+  # in shapely 2.x.  Live Docker image ships Shapely 1.8.5.post1.
+  - conda-forge::shapely < 2
+
+  # ---- Notebook interface ---------------------------------------------------
+  - conda-forge::jupyterlab >= 3.0
+  - conda-forge::nbconvert >= 6.0
+
+  # ---- Testing (dev only; not in published Docker image) -------------------
+  - conda-forge::pytest >= 7.0
+
+  # ---- pip-only packages ----------------------------------------------------
+  - pip
+  - pip:
+      # openslide-bin is pip-only (no conda-forge package); bundles prebuilt
+      # OpenSlide 4.x binaries used by openslide-python at runtime.
+      - openslide-bin
+
+  # ---- Notes on wholeslidedata + ASAP --------------------------------------
+  # The published `osteovision-analysis:v1.5.1` Docker image bundles ASAP
+  # (with Python 3.11 bindings at /opt/ASAP/bin/multiresolutionimageinterface.py)
+  # and `wholeslidedata==0.0.15` via its Computational Pathology Group `pathology-pt2.7.1` base.
+  # These are required for Step 1 ROI mask writing
+  # (`tools/make_roi_mask.py`) and any code that reads pyramidal TIFFs
+  # through ASAP.  ASAP is NOT in conda-forge and not generally
+  # pip-installable — it must be compiled from source against your local
+  # libtiff/libopenslide.  See https://github.com/computationalpathologygroup/ASAP
+  # for build instructions.  External users running via Docker do not need
+  # to install these manually.
+
+  # ---- Optional: Step 2 bone segmentation via notebook (not Docker) --------
+  # Uncomment these lines if you prefer to run Step 2 from the notebook
+  # rather than from the Docker image.  Requires a CUDA-compatible GPU driver.
+  # PyTorch version must match your CUDA version — see https://pytorch.org.
+  #
+  # - pytorch >= 2.0        (install via pytorch channel, not conda-forge)
+  # - pytorch-cuda = 11.8   (or 12.1 / 12.4 depending on your driver)
+  #
+  # Example install command (replace XX.X with your CUDA version):
+  #   conda install pytorch torchvision pytorch-cuda=11.8 -c pytorch -c nvidia

@@ -1,0 +1,90 @@
+# Example configuration for the histology figures of make_figures.py.
+#
+#   python paper/figures/make_figures.py --histology-only \
+#       --histology-config my_histology.yaml --out-dir figures_out
+#
+# Copy this file, then set each root below to a folder on your machine (or
+# pass --root NAME=PATH on the command line). A path written <name>/... is
+# resolved through the root of that name. The run stops if a root is still
+# a placeholder or if any input file is missing. Relative paths are read
+# from the folder of this file.
+#
+# Each figure section lists the flags of its script, written without the
+# leading "--" and with "_" for "-" (bone_mask means --bone-mask). A list
+# gives several values (wide_xy: [x, y] means --wide-xy x y). "output" is
+# the file name inside <out-dir>/histology/. "extra_args" takes any other
+# flag of the script verbatim. Run the script with --help for its flags.
+#
+# The values below are the published render flags, as recorded in
+# paper/figures/PROVENANCE_public.md. Slides are named by their public IDs
+# (BONE_0001 to BONE_0310). To show your own slides, choose fields with the
+# shipped field scans first (paper/analyses/fig1_field_scan.py and
+# paper/analyses/gabstract_field_scan.py) and replace the slide names and
+# coordinates.
+#
+# Inputs per figure:
+#   dataset      the dataset deposit: images/<slide>/<slide>.mrxs and
+#                annotations/<slide>.xml (expert dots; optional for every
+#                figure)
+#   step2        step 2 output: tissue_masks/<slide>_bone.tif (label 2 =
+#                bone). The deposit holds these under
+#                precomputed_public/tissue_masks/.
+#   step3        step 3 output: hovernet/<slide>.json (HoVer-Net, original
+#                format). The deposit holds these under
+#                precomputed_public/hovernet_json/; point the hovernet_json
+#                entry at that file instead.
+#   predictions  per-nucleus prediction table for a region that covers both
+#                Figure 1 fields, written by
+#                paper/analyses/fig1_extract_real_predictions.py (see its --help)
+#   verified     the same extraction for the graphical-abstract slide
+#   results      step 6 output folder holding cell_counts_compiled.csv,
+#                from which the graphical-abstract headline is computed
+
+roots:
+  dataset: <dataset>
+  step2: <step2>
+  step3: <step3>
+  predictions: <predictions>
+  verified: <verified>
+  results: <results>
+
+# Figure 1, pipeline overview: public slide BONE_0235. No ROI edge crosses
+# this wide field, so the default scale-bar inset is kept.
+figure1:
+  wsi: <dataset>/images/BONE_0235/BONE_0235.mrxs
+  xml: <dataset>/annotations/BONE_0235.xml
+  bone_mask: <step2>/tissue_masks/BONE_0235_bone.tif
+  hovernet_json: <step3>/hovernet/BONE_0235.json
+  predictions: <predictions>/fig1_BONE_0235_predictions.csv
+  wide_xy: [53778, 70134]
+  wide_size: 9000
+  tight_xy: [57866, 74222]
+  tight_size: 825
+  output: fig1_pipeline_overview.png
+
+# Supplementary Figure S4: a 2400 px (582 µm) field, read at pyramid level 0
+# (the script's choice for this crop; no flag needed). The slide and crop
+# origin of the published field are not part of the public release: replace
+# your_slide, your_x and your_y with a slide and field of your own.
+figS4:
+  wsi: <dataset>/images/your_slide/your_slide.mrxs
+  xml: <dataset>/annotations/your_slide.xml
+  crop_x: your_x
+  crop_y: your_y
+  crop_size: 2400
+  scalebar_um: 100
+  output: figS4_field.png
+
+# Graphical abstract: public slide BONE_0230. The result block shows the
+# field's own osteoblast and osteocyte counts; the dataset line underneath is
+# the sum of the expert-annotated cells in the compiled count table, so it
+# follows the table you give. The paper's figures use the 310-slide table.
+graphical_abstract:
+  wsi: <dataset>/images/BONE_0230/BONE_0230.mrxs
+  predictions: <verified>/ga_BONE_0230_predictions.csv
+  crop_xy: [232228, 94096]
+  crop_size: [1030, 1030]
+  result_block: field
+  counts_csv: <results>/cell_counts_compiled.csv
+  headline_kind: expert
+  output: graphical_abstract.png

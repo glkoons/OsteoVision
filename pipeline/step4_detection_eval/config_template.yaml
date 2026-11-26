@@ -1,0 +1,201 @@
+# =============================================================================
+# config_template.yaml — Step 4: Pretrained HoVerNet Baseline Evaluation
+# OsteoVision Pipeline
+# =============================================================================
+#
+# HOW TO USE:
+#   1. Copy this file to config.yaml (or any name you like).
+#   2. Fill in all paths under "Required paths" below.
+#   3. Set config_path in the first cell of step4_evaluation.ipynb to point here.
+#   4. Run all cells in the notebook top to bottom.
+#
+# PATH FORMAT:
+#   Use forward slashes on all platforms, including Windows.
+#   Avoid backslashes (\) — they can cause errors in YAML.
+# =============================================================================
+
+
+# -----------------------------------------------------------------------------
+# Required paths
+# -----------------------------------------------------------------------------
+
+# Root directory containing curated ASAP XML annotations (flat — no subfolders):
+#   {xml_root}/{slide_id}.xml
+# Example: /data/user/data/bonediscs/annotations/curated
+xml_root: /path/to/annotations/curated
+
+# Root directory for pipeline outputs (bone masks, ROI masks, HoVerNet JSON).
+# Files are located in fixed subdirectories beneath this root:
+#   ROI masks:      {masks_root}/gt_masks/ROI/{slide_id}_roi_mask.tif
+#   Bone masks:     {masks_root}/bone_segmentation/HE/{slide_id}_bone.tif
+#   HoVerNet JSON:  {masks_root}/hovernet/HE/{slide_id}.json
+# Example: /data/user/experiments/scheduler
+#
+# GPU-FREE PATH: The Radboud Data Repository collection holds the outputs of
+# the two GPU steps in precomputed_public/tissue_masks/ and
+# precomputed_public/hovernet_json/; the ROI masks come from Step 1, which
+# runs on a CPU. tools/run_cpu_path.py runs Step 1 and this notebook on the
+# collection and writes a filled-in copy of this file to
+# <output>/configs/step4_config.yaml. To fill it in by hand instead, set
+# masks_root to a folder that contains both the collection and your Step 1
+# output, and set each *_subdir key to the path below it, for example
+#   masks_root:       /work
+#   bone_mask_subdir: [collection, precomputed_public, tissue_masks]
+#   hovernet_subdir:  [collection, precomputed_public, hovernet_json]
+#   roi_mask_subdir:  [output, roi_masks]
+masks_root: /path/to/scheduler
+
+# Root directory for whole-slide images.
+# Each slide lives in its own subdirectory: {wsi_root}/{slide_id}/{slide_id}.mrxs
+# Example: /data/user/data/bonediscs/images/MRXS
+wsi_root: /path/to/wsi
+
+# Where to write the evaluation CSVs and processing log.
+# Directory will be created automatically if it does not exist.
+# Example: /data/user/analysis/step4_pretrained
+output_dir: /path/to/output/step4_pretrained
+
+
+
+
+# -----------------------------------------------------------------------------
+# File naming conventions
+# (only change these if your file names differ from the defaults)
+# -----------------------------------------------------------------------------
+
+# Annotation group name for the ROI rectangle in ASAP XML (case-insensitive).
+roi_group_name: roi
+
+# Annotation group names for GT cell dots to evaluate.
+# Osteoclasts are excluded from this evaluation (too sparse, wide CI).
+dot_groups:
+  - Osteocytes
+  - Osteoblasts
+
+# Bone segmentation label value.  2 = bone in the standard pipeline.
+bone_label: 2
+
+# Subdirectory path components for each file type under masks_root/.
+bone_mask_subdir:
+  - bone_segmentation
+  - HE
+
+# File suffix for bone mask TIFFs.
+bone_mask_suffix: _bone.tif
+
+roi_mask_subdir:
+  - gt_masks
+  - ROI
+
+roi_mask_suffix: _roi_mask.tif
+
+hovernet_subdir:
+  - hovernet
+  - HE
+
+# File suffix for HoVerNet JSON output.
+hovernet_suffix: .json
+
+# Whole-slide image file extension (including the dot).
+wsi_suffix: .mrxs
+
+
+# -----------------------------------------------------------------------------
+# Statistical / algorithmic parameters
+# (validated against the 15-donor cohort — change with caution)
+# -----------------------------------------------------------------------------
+
+# Working pyramid page target resolution (µm/px).
+# 4.0 is the validated setting.  Coarser values (e.g. 8.0) speed up EDT
+# computation but make 20 µm and 40 µm band thresholds less distinct.
+# WARNING: values >> 4.0 may cause the "identical 20 vs 40" bug (see README).
+target_mpp: 4.0
+
+# Maximum number of pyramid pages to scan when selecting the working page.
+max_pages_to_scan: 16
+
+# Crop margin in µm added around the ROI bounding box before computing EDT.
+# Must be >= the largest distance of interest (100 µm for QC1).
+max_dist_um_for_crop: 110.0
+
+# QC1: exclude a slide if fewer than this fraction of GT dots are within
+# 100 µm of the nearest bone-core pixel (validated on the completed
+# full-cohort run).
+qc1_min_fraction: 0.80
+
+# QC2: flag a slide if fewer than this fraction of GT dots land directly on
+# a bone-core pixel (label == bone_label).  QC2 does not exclude slides.
+qc2_min_fraction: 0.20
+
+# Surface-distance bands used for detection evaluation (µm).
+# Validated micro-F1 at 20 µm = 0.194, at 40 µm = 0.196 (full cohort).
+bands_um:
+  - 20.0
+  - 40.0
+
+# Maximum distance in µm for GT-to-prediction matching (greedy 1:1).
+match_radius_um: 10.0
+
+# Fallback µm/px to use when OpenSlide is unavailable or WSI lacks mpp metadata.
+# 0.2426 µm/px is the native pixel size of the scans used here (3DHISTECH
+# Pannoramic 1000, 20× objective, MIRAX .mrxs files).
+wsi_mpp_fallback: 0.2426
+
+
+# -----------------------------------------------------------------------------
+# Slide splits for Step 5 classifier training
+# -----------------------------------------------------------------------------
+
+# Path to a CSV with columns: slide_id, donor_id
+# This is used to split QC1-passing slides into train / val / test sets at the
+# DONOR level (all slides from the same donor go to the same split), preventing
+# data leakage between sets.
+#
+# The file should have one row per slide with two columns:
+#   slide_id   — matches the slide IDs used in the evaluation
+#   donor_id   — the donor that the slide belongs to
+#
+# If this key is not set (or left blank), qc1_slide_splits.csv will NOT be
+# written, and Step 5 TRAINING will not be able to run without creating the
+# splits manually. Applying the released classifier in Step 5 does not use the
+# splits, so the GPU-free path on the published collection (which has no
+# donor table) sets this to null.
+#
+# A table in the layout of pipeline/step6_statistics/donor_metadata.csv
+# also works here: only its slide_id and donor_id columns are read. That
+# file ships as a header-only template, so add one row per slide of your own
+# cohort before pointing this key at it.
+# Example: /data/user/osteovision/donor_metadata.csv
+donor_id_csv: /path/to/donor_metadata.csv
+
+# Fraction of donors to assign to the training set.  Default: 0.70.
+split_train_frac: 0.70
+
+# Fraction of donors to assign to the validation set.  Default: 0.15.
+# The remainder (1 - train - val) goes to the test set.
+split_val_frac: 0.15
+
+# Random seed for reproducible donor shuffling.  Do not change after the
+# splits have been used for model training.
+split_random_seed: 42
+
+# -----------------------------------------------------------------------------
+# Excluded slides (read by pipeline/slide_exclusion.py)
+# -----------------------------------------------------------------------------
+
+# CSV of PUBLIC slide IDs (BONE_0001 to BONE_0310) to leave out of every
+# step 4 to 6 analysis, one row per slide with the reason. The shipped list,
+# pipeline/excluded_slides.csv, is empty: the published dataset holds
+# exactly the 310 slides of the analysis cohort.
+# A relative path is looked up from the current folder, then from the
+# pipeline/ folder, so the default finds the shipped list.
+# Every listed slide must be present in the input, otherwise the run stops:
+# a list that silently matches nothing would leave those slides in.
+# Analyzing your own cohort (not OsteoVision), or a subset of slides
+# without the listed ones (for example one demo slide)? Set this to null.
+excluded_slides: excluded_slides.csv
+
+# Only needed when your files are named with internal names instead of the
+# public slide IDs: a CSV with the columns old_name (internal name) and
+# new_name (public ID). Readers of the published dataset leave this null.
+slide_id_mapping_csv: null

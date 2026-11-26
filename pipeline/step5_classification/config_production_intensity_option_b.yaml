@@ -1,0 +1,137 @@
+# =============================================================================
+# config_production_intensity_option_b.yaml — Step 5 cohort prediction with
+# the proposed v1.5 inference defaults (asymmetric_band + 5% H_mean lacuna
+# filter). Mirrors config_production_intensity.yaml; only the inference-
+# time knobs at the bottom differ.
+# =============================================================================
+#
+# Used by paper/cluster_jobs/step5/18_run_cohort_prediction_option_b.sh to produce the
+# parallel-folder cohort predictions for the option-(b) evaluation. The
+# trained model is unchanged — same .pkl, same feature schema — only
+# the inference filters change.
+#
+# Output:
+#   /path/to/your/data/osteovision/option_b_parallel/step6/
+#     predicted_cell_counts.csv
+#     predicted_nuclei.csv
+#
+# =============================================================================
+
+
+# -----------------------------------------------------------------------------
+# Required paths (unchanged from v1.4 production config)
+# -----------------------------------------------------------------------------
+
+splits_csv: /path/to/your/data/osteovision/step5/evaluation/qc1_slide_splits.csv
+
+hovernet_root: /path/to/your/data/osteovision/step3/hovernet
+
+xml_root: /path/to/wsi/dataset/annotations
+
+# Same training output dir — the model is the published v1.4 .pkl.
+output_dir: /path/to/your/data/osteovision/step6/training_intensity
+
+
+# -----------------------------------------------------------------------------
+# Mask and WSI paths (unchanged)
+# -----------------------------------------------------------------------------
+
+masks_root: /path/to/your/data/osteovision
+wsi_root: /path/to/wsi/dataset/images
+
+
+# -----------------------------------------------------------------------------
+# File naming (unchanged)
+# -----------------------------------------------------------------------------
+
+hovernet_suffix: .json
+hovernet_flip_xy: false
+xml_suffix: .xml
+wsi_suffix: .mrxs
+
+bone_mask_subdir:
+  - step2
+  - tissue_masks
+bone_mask_suffix: _bone.tif
+
+roi_mask_subdir:
+  - step1
+  - roi_masks
+roi_mask_suffix: _roi_mask.tif
+
+
+# -----------------------------------------------------------------------------
+# Parameters (locked, unchanged)
+# -----------------------------------------------------------------------------
+
+mpp_um_per_px: 0.24
+match_radius_um: 10.0
+surface_band_um: 40.0          # training band — unchanged. Asymmetric flag
+                               # below widens only the bone-interior side
+                               # at INFERENCE time.
+bone_label: 2
+target_mpp: 4.0
+wsi_mpp_fallback: 0.2426
+max_pages_to_scan: 16
+max_dist_um_for_crop: 110.0
+
+seed: 1337
+classifier_type: logistic
+use_morphology: true
+use_inst_size: false
+figure_dpi: 150
+
+
+# -----------------------------------------------------------------------------
+# Intensity features (unchanged — model expects them)
+# -----------------------------------------------------------------------------
+
+use_intensity: true
+intensity_patch_px: 32
+intensity_level: 1
+
+
+# -----------------------------------------------------------------------------
+# Model + output (output dir is the parallel folder; model is v1.4)
+# -----------------------------------------------------------------------------
+
+model_path: /path/to/your/data/osteovision/step6/training_intensity/classifier_model.pkl
+predict_output_dir: /path/to/your/data/osteovision/option_b_parallel/step6
+
+
+# -----------------------------------------------------------------------------
+# v1.5 inference defaults (THIS IS WHAT (b) DIFFERS BY)
+# -----------------------------------------------------------------------------
+
+# Bone-interior side of the band uncapped at inference. Recovers
+# deep-bone osteocytes the symmetric 40 µm band silently drops. See
+# pub/methods.md §8.7-bis and pub/discussion.md "Empty-lacuna FP and
+# the H-channel diagnostic" for full rationale + cohort evidence.
+asymmetric_band: true
+
+# Drop the bottom 5 % of the slide's own Osteocyte_pred H_mean
+# distribution (slide-relative, robust to stain-normalisation drift
+# across slides). On BONE_0163 this drops 442 of 8,833
+# Osteocyte_pred detections (5 %), of which 53 % sit in the
+# deep-bone recovered zone — targeted, not blanket. Zero osteoblast
+# predictions are affected.
+min_h_mean_percentile: 5.0
+min_h_mean: null               # absolute threshold; unused when
+                               # min_h_mean_percentile is set
+lacuna_inst_size_max: null     # joint inst_size × H_mean gate;
+                               # disabled (inst_size barely
+                               # separates OB from OC empirically)
+
+# -----------------------------------------------------------------------------
+# Excluded slides (read by pipeline/slide_exclusion.py)
+# -----------------------------------------------------------------------------
+# Public slide IDs to leave out. The shipped list is empty: the deposit
+# holds exactly the 310 analysis slides. Relative paths resolve against the pipeline/ folder of the clone
+# that runs, so the list and the code come from the same commit.
+excluded_slides: excluded_slides.csv
+# Production files are named with internal names, so the public IDs are
+# matched through the internal mapping (tracked in the private repository,
+# not part of the public export). With the mapping set, the namespace check
+# runs even on the empty list: a file whose internal name is not in the
+# mapping stops the run.
+slide_id_mapping_csv: ../pub/data/private_name_mapping.csv

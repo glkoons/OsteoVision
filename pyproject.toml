@@ -1,0 +1,72 @@
+# -----------------------------------------------------------------------------
+# OsteoVision — project metadata + tooling configuration.
+#
+# This file is deliberately minimal. The primary installation path is Docker
+# (see README.md and docker/), which is why there is no full package
+# declaration here. Tests and linters read their config from the [tool.*]
+# sections below; dependencies are installed from requirements.txt
+# (CI) or the Docker images (end users).
+# -----------------------------------------------------------------------------
+
+[build-system]
+requires = ["setuptools>=61", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "osteovision"
+version = "1.0.0"
+description = "H&E bone tissue segmentation & nuclear detection pipeline"
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.10"
+authors = [
+  { name = "G. L. Koons and the OsteoVision authors" },
+]
+keywords = [
+  "histology", "pathology", "computational-pathology", "bone",
+  "segmentation", "HoVer-Net", "H&E",
+]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Science/Research",
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: POSIX :: Linux",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Topic :: Scientific/Engineering :: Image Recognition",
+  "Topic :: Scientific/Engineering :: Medical Science Apps.",
+]
+dynamic = ["dependencies"]
+
+[project.urls]
+Homepage = "https://github.com/glkoons/OsteoVision"
+Source = "https://github.com/glkoons/OsteoVision"
+
+[tool.setuptools.dynamic]
+dependencies = { file = ["requirements.txt"] }
+
+[tool.setuptools]
+# Step modules are imported by notebooks via ``sys.path.insert``; the repo
+# is not currently laid out as a conventional Python package, so we ship
+# no import targets via pip and leave that path to Docker / direct clone.
+py-modules = []
+
+[tool.pytest.ini_options]
+testpaths = ["pipeline", "paper/figures"]
+python_files = ["test_*.py"]
+# Suppress pandas / pytest future-warnings that drown otherwise-clean runs.
+filterwarnings = [
+  "ignore::DeprecationWarning:distutils",
+  "ignore::DeprecationWarning:pkg_resources",
+]
+# Integration tests need the ASAP Python bindings
+# (multiresolutionimageinterface) and numpy<2. They skip automatically
+# when the bindings are unavailable (e.g. the Windows-local project
+# Python uses numpy>=2, so ASAP's SWIG bindings refuse to import). Opt
+# in explicitly with `pytest -m integration`, or `pytest -m "not
+# integration"` to exclude them. Inside osteovision-analysis:v1.5.1 the
+# bindings are pre-wired and these tests run by default.
+markers = [
+  "integration: requires ASAP Python bindings + numpy<2 (run inside osteovision-analysis:v1.5.1)",
+]

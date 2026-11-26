@@ -1,0 +1,109 @@
+# =============================================================================
+# config_production.yaml — Step 5: Full-dataset training & prediction on a Slurm cluster
+# OsteoVision Pipeline
+# =============================================================================
+#
+# Production config using output from steps 1-3 and step 4 on a Slurm cluster.
+# Uses the original HoVerNet format (flip_xy=false, centroids are [x, y]).
+#
+# =============================================================================
+
+
+# -----------------------------------------------------------------------------
+# Required paths
+# -----------------------------------------------------------------------------
+
+# Slide splits from Step 4 (QC1-passing slides with donor-level splits)
+splits_csv: /path/to/your/data/osteovision/step5/evaluation/qc1_slide_splits.csv
+
+# HoVerNet JSON root — nested layout: {slide_id}/json/{slide_id}.json
+hovernet_root: /path/to/your/data/osteovision/step3/hovernet
+
+# GT annotations
+xml_root: /path/to/wsi/dataset/annotations
+
+# Training output
+output_dir: /path/to/your/data/osteovision/step6/training
+
+
+# -----------------------------------------------------------------------------
+# Mask and WSI paths (for bone surface distance computation)
+# -----------------------------------------------------------------------------
+
+masks_root: /path/to/your/data/osteovision
+
+wsi_root: /path/to/wsi/dataset/images
+
+
+# -----------------------------------------------------------------------------
+# File naming — production output layout
+# -----------------------------------------------------------------------------
+
+hovernet_suffix: .json
+# Original HoVerNet centroids are [x, y] (confirmed 2026-04-09 diagnostic).
+# flip_xy=false means: use c[0] as x, c[1] as y — the correct reading.
+# (flip_xy=true was a bug — it swapped them, causing matched=0.)
+hovernet_flip_xy: false
+
+xml_suffix: .xml
+wsi_suffix: .mrxs
+
+bone_mask_subdir:
+  - step2
+  - tissue_masks
+bone_mask_suffix: _bone.tif
+
+roi_mask_subdir:
+  - step1
+  - roi_masks
+roi_mask_suffix: _roi_mask.tif
+
+
+# -----------------------------------------------------------------------------
+# Parameters (LOCKED — validated on the full 15-donor cohort)
+# -----------------------------------------------------------------------------
+
+mpp_um_per_px: 0.24
+match_radius_um: 10.0
+surface_band_um: 40.0
+bone_label: 2
+target_mpp: 4.0
+wsi_mpp_fallback: 0.2426
+max_pages_to_scan: 16
+max_dist_um_for_crop: 110.0
+
+seed: 1337
+classifier_type: logistic
+# use_morphology: include HoVer-Net contour-derived features (area_px2,
+# circularity, bbox_eccentricity). This config reproduces the 4-feature
+# hypothesis-validation baseline (spatial + morphology, LOO AUC 0.8739).
+# The SHIPPED production model is the 9-feature intensity retrain
+# (LOO AUC 0.9693 ± 0.0109) produced by
+# paper/cluster_jobs/step5/08_run_step5_training_with_intensity.sh; see
+# config_production_intensity.yaml. Set to false here for the
+# single-feature fallback retrain.
+use_morphology: true
+use_inst_size: false
+figure_dpi: 150
+
+
+# -----------------------------------------------------------------------------
+# Full-dataset prediction
+# -----------------------------------------------------------------------------
+
+model_path: /path/to/your/data/osteovision/step6/training/classifier_model.pkl
+predict_output_dir: /path/to/your/data/osteovision/step6/predictions
+
+# -----------------------------------------------------------------------------
+# Excluded slides (read by pipeline/slide_exclusion.py)
+# -----------------------------------------------------------------------------
+# Public slide IDs to leave out. The shipped list is empty: the deposit
+# holds exactly the 310 analysis slides. Relative paths resolve against the pipeline/ folder of the clone
+# that runs, so the list and the code come from the same commit.
+excluded_slides: excluded_slides.csv
+# Production files are named with internal names, so the public IDs are
+# matched through the internal mapping (tracked in the private repository,
+# not part of the public export). With the mapping set, the namespace check
+# runs even on the empty list: a file whose internal name is not in the
+# mapping stops the run.
+slide_id_mapping_csv: ../pub/data/private_name_mapping.csv

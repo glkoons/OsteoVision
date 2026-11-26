@@ -1,0 +1,97 @@
+# Citation File Format 1.2.0: https://citation-file-format.github.io/
+
+cff-version: 1.2.0
+message: "If you use this software, please cite the accompanying manuscript (preferred-citation below) and, where appropriate, the software itself."
+type: software
+title: "OsteoVision: an open-source AI toolkit for automated bone cell identification in human histology images"
+version: 1.0.0
+date-released: 2026-11-26
+license: MIT
+repository-code: "https://github.com/glkoons/OsteoVision"
+url: "https://github.com/glkoons/OsteoVision"
+
+authors:
+  - family-names: Koons
+    given-names: "Gerry L."
+    orcid: "https://orcid.org/0000-0002-5802-4369"
+    affiliation: "Computational Pathology Group, Department of Pathology, Radboudumc, Nijmegen, the Netherlands; Regenerative Biomaterials Research Group, Department of Dentistry, Radboudumc, Nijmegen, the Netherlands"
+  - family-names: van Eekelen
+    given-names: Leander
+    orcid: "https://orcid.org/0000-0002-6728-6352"
+    affiliation: "Computational Pathology Group, Department of Pathology, Radboudumc, Nijmegen, the Netherlands"
+  - family-names: Dammak
+    given-names: Salma
+    orcid: "https://orcid.org/0000-0003-2927-338X"
+    affiliation: "Computational Pathology Group, Department of Pathology, Radboudumc, Nijmegen, the Netherlands"
+  - family-names: Maljaars
+    given-names: Thijs
+    affiliation: "Regenerative Biomaterials Research Group, Department of Dentistry, Radboudumc, Nijmegen, the Netherlands"
+  - family-names: Wang
+    given-names: Peng
+    affiliation: "Regenerative Biomaterials Research Group, Department of Dentistry, Radboudumc, Nijmegen, the Netherlands"
+  - family-names: Diba
+    given-names: Mani
+    orcid: "https://orcid.org/0000-0002-5291-3712"
+    affiliation: "Regenerative Biomaterials Research Group, Department of Dentistry, Radboudumc, Nijmegen, the Netherlands"
+  - family-names: Leeuwenburgh
+    given-names: "Sander C. G."
+    orcid: "https://orcid.org/0000-0003-1471-6133"
+    affiliation: "Regenerative Biomaterials Research Group, Department of Dentistry, Radboudumc, Nijmegen, the Netherlands"
+  - family-names: van den Beucken
+    given-names: "Jeroen J. J. P."
+    orcid: "https://orcid.org/0000-0002-0301-1966"
+    affiliation: "Regenerative Biomaterials Research Group, Department of Dentistry, Radboudumc, Nijmegen, the Netherlands"
+  - family-names: Litjens
+    given-names: Geert
+    orcid: "https://orcid.org/0000-0003-1554-1291"
+    affiliation: "Computational Pathology Group, Department of Pathology, Radboudumc, Nijmegen, the Netherlands"
+
+abstract: >-
+  OsteoVision is an open-source AI toolkit for automated bone cell
+  identification in hematoxylin and eosin (H&E) whole-slide images of
+  human trabecular bone. It segments bone tissue (NatureNet), detects
+  cell nuclei (HoVer-Net with PanNuke-pretrained weights), and classifies
+  each nucleus as an osteoblast or an osteocyte with an interpretable
+  nine-feature logistic-regression classifier (bone-surface distance,
+  nuclear morphology, and H&E stain intensity). It was developed and
+  validated on 310 slides from 15 donors with leave-one-donor-out
+  cross-validation. The pipeline ships as three Docker containers and
+  six Jupyter notebooks for researchers without programming experience.
+  The dataset is available under a data use agreement (RUMC-RA-DUA-1.0)
+  from the Radboud Data Repository (DOI 10.34973/qr4n-5x28).
+
+keywords:
+  - "bone histology"
+  - "bone histomorphometry"
+  - "computational pathology"
+  - "H&E staining"
+  - "whole-slide imaging"
+  - "nuclear detection"
+  - "cell type classification"
+  - "osteoblast"
+  - "osteocyte"
+
+preferred-citation:
+  type: unpublished
+  title: "OsteoVision: an open-source AI toolkit for automated bone cell identification in human histology images"
+  authors:
+    - family-names: Koons
+      given-names: "Gerry L."
+    - family-names: van Eekelen
+      given-names: Leander
+    - family-names: Dammak
+      given-names: Salma
+    - family-names: Maljaars
+      given-names: Thijs
+    - family-names: Wang
+      given-names: Peng
+    - family-names: Diba
+      given-names: Mani
+    - family-names: Leeuwenburgh
+      given-names: "Sander C. G."
+    - family-names: van den Beucken
+      given-names: "Jeroen J. J. P."
+    - family-names: Litjens
+      given-names: Geert
+  year: 2026
+  notes: "Manuscript in preparation; preprint forthcoming on bioRxiv. Dataset: Radboud Data Repository, https://doi.org/10.34973/qr4n-5x28."

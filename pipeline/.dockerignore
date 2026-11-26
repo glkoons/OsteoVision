@@ -1,0 +1,9 @@
+# Exclude test files, caches, and non-essential files from the Docker build
+# context. Docker matches these from the context root, so **/ is needed for
+# files inside the step folders.
+**/__pycache__/
+**/*.pyc
+**/.pytest_cache/
+**/test_*.py
+**/*.egg-info/
+.git/

@@ -1,0 +1,195 @@
+# Layout and wording for the OsteoVision figure panels and composites.
+#
+# Read by paper/figures/plot_panels.py and paper/figures/compose_figures.py.
+#
+# What lives here: panel sizes, axis titles, label templates, axis ranges
+# that are a design choice, and composite arrangements. What does NOT live
+# here: any result number. Every value drawn (bar heights, curves, counts,
+# rate ratios, AUCs, p values, n) comes from the per-panel CSV files or from
+# VALUES.json, both written by paper/figures/panel_data.py. Category names,
+# series names, donor and slide labels come from the CSV headers and rows.
+#
+# Sizes are in millimetres at final print size. Text is 9 pt everywhere
+# (the set-wide floor in _marker_system.MIN_TEXT_PT), so a composite is
+# assembled from the panels at native size, never scaled.
+#
+# Label templates use Python str.format fields. The fields available to
+# each template are listed beside it.
+
+style:
+  font_pt: 9
+  letter_pt: 12            # panel letters in composites, bold
+  axes_linewidth: 1.0
+  neutral_fill: "#4D4D4D"  # non-cell-type markers, hatch lines, error bars
+  bar_fill: "#408002"      # filled bars without a cell type: 2A 20 µm, 2B, 3C
+  bar_edge: "#333333"      # thin outline on those bars
+  neutral_line: "#333333"  # main curves, observed line
+  secondary_line: "#808080"
+  fold_line: "#BBBBBB"     # spare neutral line color
+  fold_band: "#DDDDDD"     # Figure 3B: per-fold mean ± 1 SD band
+  fold_mean_line: "#808080" # Figure 3B: per-fold mean curve
+  flier: "#4D4D4D"         # S2 points beyond the whiskers: the one gray
+  alpha: 0.05              # significance threshold for the "*" / "n.s." marks
+
+export:
+  panel_png_dpi: 600
+  composite_dpi: 1000      # journal artwork rules: bitmapped line drawings, minimum 1000 dpi
+  thumb_max_px: 1600
+
+panels:
+  Fig2A:
+    stem: Fig2A_DetectionPRF
+    size_mm: [75, 68]
+    axes_box_mm: [15, 14, 57, 51]
+    ylabel: "Detection score"
+  Fig2B:
+    stem: Fig2B_PerSlideF1
+    size_mm: [75, 68]
+    axes_box_mm: [15, 14, 57, 51]
+    ylabel: "Number of slides"
+    bin_width: 0.05        # bins centred on multiples of the width (v6 item 4)
+    # xlabel: the CSV header
+  Fig3A:
+    stem: Fig3A_ROC
+    title: "Overall performance"          # composite only, beside the letter
+    size_mm: [87, 68]
+    axes_box_mm: [15, 13, 72, 52]
+    xlabel: "False positive rate (1 − specificity)"
+    ylabel: "True positive rate (sensitivity)"
+    label: "Pooled AUC = {pooled_auc:.2f}"                          # VALUES Fig3A
+    legend_names: {Classifier: Pooled}    # same name as the 3B pooled curve
+  Fig3B:
+    stem: Fig3B_PerFoldROC
+    title: "Consistency across donors"    # composite only, beside the letter
+    size_mm: [98, 68]
+    axes_box_mm: [26, 13, 72, 52]
+    xlabel: "False positive rate (1 − specificity)"
+    ylabel: "True positive rate (sensitivity)"
+    fold_legend: "Per-fold mean ± SD (n = {n_folds})"               # VALUES Fig3B.n_folds
+    labels:
+      - "Mean per-fold AUC = {mean_fold_auc:.2f} ± {sd_fold_auc:.2f}"   # VALUES Fig3B
+      - "Pooled AUC = {pooled_auc:.2f}"
+  Fig3C:
+    stem: Fig3C_PermNull
+    raw_stem: Fig3C_PermNull_raw   # optional; used only to re-count the bins
+    size_mm: [87, 80]
+    axes_box_mm: [15, 13, 72, 56]
+    # The tick label 1.00 at the right end of the broken axis reaches the frame
+    # edge (into the gap before panel D in the composite); allowed, so the
+    # approved layout (A, B and C the same plot width) is kept.
+    axes_box_overhang_mm: 2.0
+    xlabel: "ROC AUC"
+    ylabel: "Number of permutations"
+    # Segmented x axis. The left segment is the bin
+    # range plus half a bin each side; the right segment is fixed here and
+    # widened automatically if the observed value falls outside it.
+    right_segment: [0.96, 1.00]
+    right_ticks: [1.00]
+    left_fraction: 0.74      # share of the data width for the left segment
+    gap_fraction: 0.05       # the right segment is widened if the observed label needs it
+    y_step: 20
+    count_labels: true       # count above each bar
+    y_headroom: 1.10         # y top = tallest bin x headroom, rounded up to y_round
+    y_round: 5
+    null_label: "Permutation null ({n_permutations} shuffles)"      # n = sum of bin counts
+    observed_label:           # three lines, right of the dashed line, white box
+      - "Observed"
+      - "AUC = {observed_auc:.2f}"                                   # VALUES Fig3C
+      - "{p_label}"                                                  # p = 1/(n+1) form
+    observed_label_top: 0.98   # axes fraction of the label block's top edge
+  Fig3D:
+    stem: Fig3D_SignedCoef
+    size_mm: [98, 80]
+    axes_box_mm: [54, 14, 44, 54]
+    legend_above: true
+    legend_above_x: 0.5
+    legend_above_ncol: 1
+    xlabel: "Standardized logistic\ncoefficient"
+    bar_height: 0.65         # share of the row (wider bars)
+    value_labels: true       # coefficient at each bar end
+    value_decimals: 2
+    value_inside_min: 0.9    # |coefficient| at or above this: value printed inside the bar end
+  Fig4A: &fig4
+    stem: Fig4A_OsteoblastDensityBySex
+    size_mm: [61, 59]
+    axes_box_mm: [15, 8, 44, 44]
+    cell_label_title: true
+    ylabel: "Density (cells per mm² bone)"
+    group_names: {F: Female, M: Male}
+    # In-panel cell-type label: the header's cell type, displayed through this
+    # map (any other name is printed as it stands), at the first of these
+    # positions (x, y in axes fractions, ha, va) that touches no point, no
+    # median line and not the RR annotation.
+    cell_labels: {Osteoblast: Osteoblasts, Osteocyte: Osteocytes}
+    cell_label_positions:
+      - [0.04, 0.86, left, top]
+      - [0.96, 0.86, right, top]
+      - [0.04, 0.03, left, bottom]
+      - [0.96, 0.03, right, bottom]
+    # Encoding (set-wide, 2026-10-02): colour and shape come from the cell
+    # type in the CSV header (osteoblast navy square, osteocyte yellow
+    # circle); all points filled (expert annotations). Sex is carried by the
+    # column position and its axis label only.
+    headroom: 1.30            # y axis top = nice ceiling of max x headroom
+    annotation: "RR {rr:.2f} ({ci_low:.2f}–{ci_high:.2f}) {sig}"   # VALUES Fig4A / Fig4B
+    sig_marks: {significant: "*", not_significant: "n.s."}
+  Fig4B:
+    <<: *fig4
+    stem: Fig4B_OsteocyteDensityBySex
+  Fig5A: &fig5
+    stem: Fig5A_SexForest
+    size_mm: [66, 80]
+    xlabel: "Rate ratio (female vs male)"
+    xlim: [0.45, 3.0]         # widened automatically if a CI falls outside
+    xticks: [0.5, 1, 2]
+    row_label: "{source}"     # tick label per row, from the Source column
+    group_gap: 0.6            # extra space between cell-type groups, in rows
+    # No legend: the row labels name the source of each marker. Colour and
+    # shape follow the cell type; fill follows the Marker column.
+  Fig5B:
+    <<: *fig5
+    stem: Fig5B_AgeForest
+    xlabel: "Rate ratio (per decade of age)"
+  FigS3:                    # 2026-11-26: the old S4A; the per-donor AUC panels are gone
+    stem: FigS3_ROC
+    size_mm: [78, 68]
+    xlabel: "False positive rate (1 − specificity)"
+    ylabel: "True positive rate (sensitivity)"
+    label: "Pooled {series} AUC = {auc:.2f}"                         # VALUES FigS3
+  FigS2:
+    stem: FigS2_GPUtiming
+    size_mm: [74, 78]
+    xlabel: "GPU"
+    ylabel: "Wall-clock time per run (min)"
+    whisker: 1.5              # Tukey: 1.5 x IQR; points beyond are drawn
+    # Quartiles by the (n + 1)p rule (numpy "weibull"), the convention that
+    # reproduces the published panel's points beyond the whiskers at 310
+    # (0, 0, 12, 1, 7); numpy's default "linear" gives (0, 0, 12, 2, 7).
+    quartile_method: weibull
+
+composites:
+  Figure2:
+    rows: [[Fig2A, Fig2B]]
+    letters: [[A, B]]
+  Figure3:
+    rows: [[Fig3A, Fig3B], [Fig3C, Fig3D]]
+    letters: [[A, B], [C, D]]
+  Figure4:
+    rows: [[Fig4A, Fig4B]]
+    letters: [[A, B]]
+  Figure5:
+    rows: [[Fig5A, Fig5B]]
+    letters: [[A, B]]
+  FigureS3:                 # single-panel figures: no letter, no letter band
+    rows: [[FigS3]]
+    letters: [[""]]
+    letter_band_mm: 0
+  FigureS2:
+    rows: [[FigS2]]
+    letters: [[""]]
+    letter_band_mm: 0
+  layout:
+    hgap_mm: 3.0              # v6 item 4: panels as close as in Figure 4
+    vgap_mm: 2.0
+    letter_band_mm: 4.5       # band above each row that holds the letters
+    margin_mm: 1.0

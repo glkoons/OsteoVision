@@ -1,0 +1,16 @@
+* text=auto eol=lf
+*.sh text eol=lf
+*.py text eol=lf
+*.md text eol=lf
+*.yaml text eol=lf
+*.yml text eol=lf
+*.ipynb text eol=lf
+*.png binary
+*.jpg binary
+*.tif binary
+*.tiff binary
+*.tar binary
+*.docx binary
+*.pt binary
+*.pth binary
+*.net binary
