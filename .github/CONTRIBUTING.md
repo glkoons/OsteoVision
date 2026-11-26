@@ -34,7 +34,7 @@ pip install -r requirements.txt
 ```
 
 See [pipeline/README.md](../pipeline/README.md) for the per-step dependency
-notes and expected Python version (3.10 or 3.11).
+notes. Use Python 3.11, the version CI tests.
 
 ### Option B — work inside the analysis Docker container
 
@@ -125,8 +125,8 @@ is not yet in place.
   Example: `fix: step 5 coordinate handling for wsi_mpp`.
 - Pull requests target the `main` branch.
 - Continuous integration ([.github/workflows/ci.yml](../.github/workflows/ci.yml))
-  runs the offline test suites on both **Python 3.10** and
-  **Python 3.11**. Both matrix jobs must pass before a PR can merge.
+  runs the offline test suites on **Python 3.11**. The job must pass
+  before a PR can merge.
 - If your change affects container contents, say in the PR whether it
   needs a new container tag, and add a [CHANGELOG.md](../CHANGELOG.md)
   entry.

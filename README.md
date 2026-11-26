@@ -233,7 +233,7 @@ Data (separately, on the Radboud Data Repository): available under the data use 
 
 The histology images in this repository and in the paper's figures (the micrographs in `paper/figures/figC1_sources/` and the slide fields rendered in Figure 1, Supplementary Figure S4, and the graphical abstract) are not covered by the MIT License; they are reused under the terms of the published article and of the dataset's data use agreement.
 
-Third-party components keep their own licenses. HoVer-Net (Graham et al. 2019) is used unmodified under its MIT license. The PanNuke-pretrained weights are CC BY-NC-SA 4.0 (non-commercial). NatureNet, ASAP and OpenSlide are covered in [`LICENSE`](LICENSE) and [`LICENSES/third_party.md`](LICENSES/third_party.md).
+Third-party components keep their own licenses. HoVer-Net (Graham et al. 2019) is used unmodified under its MIT license. The PanNuke-pretrained weights are CC BY-NC-SA 4.0 (non-commercial). NatureNet, ASAP and OpenSlide are covered in [`THIRD_PARTY_NOTICES`](THIRD_PARTY_NOTICES) and [`LICENSES/third_party.md`](LICENSES/third_party.md).
 
 ---
 

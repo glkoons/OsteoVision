@@ -120,7 +120,7 @@ RUN pip install --no-cache-dir \
 # checkpoint" link in the "Checkpoints" section of the upstream README
 # (https://github.com/vqdang/hover_net) and place it in the build context.
 # Verify it against the SHA256 in LICENSES/weight_checksums.txt. The
-# weights are CC BY-NC-SA 4.0 (see LICENSE), not MIT.
+# weights are CC BY-NC-SA 4.0 (see THIRD_PARTY_NOTICES), not MIT.
 COPY hovernet_fast_pannuke_type_tf2pytorch.tar /opt/hover_net/pretrained/
 
 # ---------------------------------------------------------------------------

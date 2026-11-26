@@ -283,16 +283,15 @@ Sections:
   - run: pip install -r requirements.txt
   ```
 
-### Tests pass locally but fail on the Docker matrix
-- **Symptom**: `pytest` is green locally; CI red on one or more Python
-  versions in the matrix.
-- **Cause**: Usually a Python 3.10 vs 3.11 difference — dict ordering
-  edge cases, `typing` module changes, or a dependency with different
-  resolved versions across interpreters.
+### Tests pass locally but fail in CI
+- **Symptom**: `pytest` is green locally; the CI test job is red.
+- **Cause**: Usually a difference between your local Python and the
+  CI's Python 3.11, such as a dependency that resolves to a different
+  version. Python 3.10 is not supported: zarr 3, a requirement, needs
+  Python 3.11 or newer.
 - **Fix**: Reproduce against the failing version explicitly:
   ```bash
   docker run --rm -v "$PWD:/app" -w /app python:3.11-slim \
       bash -c "pip install -r requirements.txt && pytest"
   ```
-  Our CI runs both 3.10 and 3.11; changes should pass on both before
-  merging.
+  Our CI runs Python 3.11; changes should pass there before merging.

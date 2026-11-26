@@ -316,6 +316,6 @@ donor sex and age, which the dataset does not contain.
 
 If you use the pipeline, please cite the manuscript - see
 [CITATION.cff](../CITATION.cff) for machine-readable citation metadata
-(GitHub "Cite this repository" button) and [LICENSE](../LICENSE) for
-the full MIT licence text plus third-party attributions (HoVer-Net,
-PanNuke weights).
+(GitHub "Cite this repository" button), [LICENSE](../LICENSE) for
+the MIT License text, and [THIRD_PARTY_NOTICES](../THIRD_PARTY_NOTICES)
+for the third-party attributions (HoVer-Net, PanNuke weights).

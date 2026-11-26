@@ -14,7 +14,8 @@ Expected runtime: **a few minutes** on a modern laptop (no GPU required).
 
 ## Prerequisites
 
-- Python 3.10 or 3.11
+- Python 3.11 (the version CI tests and the analysis container uses; zarr 3, a
+  requirement, needs Python 3.11 or newer)
 - OpenSlide system library (only for the full test suite; not strictly
   needed for figure rendering). See [openslide.org/download](https://openslide.org/download/).
 

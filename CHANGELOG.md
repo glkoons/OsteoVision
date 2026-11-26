@@ -12,6 +12,17 @@ any two releases can be compared with a compare link such as
 Changes made in response to peer review will be listed here and
 released as `v1.1.0` and later.
 
+- Python 3.11 is the minimum supported version (`requires-python =
+  ">=3.11"`): the required zarr 3 does not install on Python 3.10. The
+  continuous-integration tests now run on Python 3.11 only, and the
+  documentation says so. No code or container changes.
+- `LICENSE` now holds only the MIT License text, so GitHub recognizes it.
+  The citation request and the third-party notices moved to
+  `THIRD_PARTY_NOTICES`, with their references to "the MIT license above"
+  changed to point to `LICENSE`.
+- `.gitignore` no longer hides the Figure C.1 source micrographs in
+  `paper/figures/figC1_sources/`.
+
 ## [1.0.0] - 2026-11-26
 
 First public release. This is the version described in the

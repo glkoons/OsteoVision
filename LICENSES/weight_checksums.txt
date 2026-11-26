@@ -41,7 +41,7 @@ SHA256:    4a1463467737f81203a0513f794276cbcbbd6bb470969584f314167c6acef081
 #           cellularity and cell lineages in bone marrow biopsies and
 #           comparison to normal age-related variation. Pathology
 #           2022;54:318-27. DOI 10.1016/j.pathol.2021.07.011
-# Terms:    see LICENSE, "Third-party components".
+# Terms:    see THIRD_PARTY_NOTICES, "Third-party components".
 # Download: no standalone public download at the time of this release.
 #           The file is included in the osteovision-boneseg image; see
 #           pipeline/step2_bone/README.md.

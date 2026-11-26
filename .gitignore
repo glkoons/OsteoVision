@@ -109,6 +109,8 @@ paper/figures/**/*.pdf
 paper/figures/**/*.svg
 paper/figures/**/*.tif
 paper/figures/**/*.tiff
+# The Figure C.1 source micrographs are inputs, not renders: keep them tracked.
+!paper/figures/figC1_sources/*.png
 
 # Manuscript corpus figures (mirror of paper/figures/ for Cowork ingestion)
 pub/manuscript_corpus/figures/**/*.png
